@@ -16,10 +16,15 @@ export function Layout() {
 
   return (
     <>
+      {import.meta.env.VITE_DEMO === 'true' && (
+        <div className="demo-banner">
+          Anteprima dimostrativa: date occupate e prenotazioni sono di esempio e non vengono salvate. Area gestore: password <code>demo</code>.
+        </div>
+      )}
       <header className="header">
         <div className="container header__inner">
           <Link to="/" className="brand">
-            <img src="/logo.png" alt="" width={40} height={40} />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={40} height={40} />
             <span>{name}</span>
           </Link>
           <button
@@ -36,8 +41,8 @@ export function Layout() {
             <NavLink to="/" end>
               La casa
             </NavLink>
-            <a href="/#servizi">Servizi</a>
-            <a href="/#posizione">Posizione</a>
+            <Link to={{ pathname: '/', hash: 'servizi' }}>Servizi</Link>
+            <Link to={{ pathname: '/', hash: 'posizione' }}>Posizione</Link>
             <NavLink to="/prenotazione">La mia prenotazione</NavLink>
             <NavLink to="/prenota" className="btn btn--primary btn--sm">
               Prenota ora

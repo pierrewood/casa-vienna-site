@@ -101,6 +101,7 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: () => void }
   const [notice, setNotice] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ id: string; status: BookingStatus } | null>(null);
 
   const handleError = useCallback(
     (err: unknown) => {
@@ -128,8 +129,7 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: () => void }
   }, [load]);
 
   async function changeStatus(b: Booking, status: BookingStatus) {
-    const verb = status === 'confirmed' ? 'confermare' : status === 'cancelled' ? 'cancellare' : 'rimettere in attesa';
-    if (!window.confirm(`Vuoi ${verb} la prenotazione ${b.id} di ${b.firstName} ${b.lastName}?`)) return;
+    setConfirming(null);
     setBusyId(b.id);
     try {
       await api.admin.setStatus(token, b.id, status);
@@ -271,26 +271,42 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: () => void }
               <div className="booking-item__bottom">
                 <strong>{euro(b.totalCents)}</strong>
                 <span className="muted small">Ricevuta {dateTime(b.createdAt)}</span>
-                <div className="booking-item__actions">
-                  {b.status !== 'confirmed' && (
-                    <button
-                      className="btn btn--primary btn--sm"
-                      disabled={busyId === b.id}
-                      onClick={() => changeStatus(b, 'confirmed')}
-                    >
-                      Conferma
+                {confirming?.id === b.id ? (
+                  <div className="booking-item__actions booking-item__confirm" role="group">
+                    <span>{confirming.status === 'confirmed' ? 'Confermare la prenotazione?' : 'Cancellare la prenotazione?'}</span>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setConfirming(null)}>
+                      No
                     </button>
-                  )}
-                  {b.status !== 'cancelled' && (
                     <button
-                      className="btn btn--danger btn--sm"
+                      className={`btn btn--sm ${confirming.status === 'cancelled' ? 'btn--danger-solid' : 'btn--primary'}`}
                       disabled={busyId === b.id}
-                      onClick={() => changeStatus(b, 'cancelled')}
+                      onClick={() => changeStatus(b, confirming.status)}
                     >
-                      Cancella
+                      {confirming.status === 'cancelled' ? 'Sì, cancella' : 'Sì, conferma'}
                     </button>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="booking-item__actions">
+                    {b.status !== 'confirmed' && (
+                      <button
+                        className="btn btn--primary btn--sm"
+                        disabled={busyId === b.id}
+                        onClick={() => setConfirming({ id: b.id, status: 'confirmed' })}
+                      >
+                        Conferma
+                      </button>
+                    )}
+                    {b.status !== 'cancelled' && (
+                      <button
+                        className="btn btn--danger btn--sm"
+                        disabled={busyId === b.id}
+                        onClick={() => setConfirming({ id: b.id, status: 'cancelled' })}
+                      >
+                        Cancella
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           ))}

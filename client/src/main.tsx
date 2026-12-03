@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
+import { installMockApi } from './demo/mockApi';
 import { PropertyProvider } from './lib/PropertyContext';
 import { Admin } from './pages/Admin';
 import { Book } from './pages/Book';
@@ -20,10 +21,16 @@ function NotFound() {
   );
 }
 
+const isDemo = import.meta.env.VITE_DEMO === 'true';
+// In anteprima la navigazione resta interna alla pagina
+const Router = isDemo ? MemoryRouter : BrowserRouter;
+
+if (isDemo) installMockApi();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <PropertyProvider>
-      <BrowserRouter>
+      <Router>
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
@@ -34,7 +41,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
-      </BrowserRouter>
+      </Router>
     </PropertyProvider>
   </StrictMode>,
 );

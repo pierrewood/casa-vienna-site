@@ -23,5 +23,7 @@ export const gallery: Photo[] = [
   { name: 'esterno-2', alt: 'Facciata esterna' },
 ];
 
-export const photoSrc = (p: Photo, size: 800 | 1600 = 1600) => `/photos/${p.name}-${size}.jpg`;
-export const photoSrcSet = (p: Photo) => `/photos/${p.name}-800.jpg 800w, /photos/${p.name}-1600.jpg 1600w`;
+const base = import.meta.env.BASE_URL;
+export const photoSrc = (p: Photo, size: 800 | 1600 = 1600) => `${base}photos/${p.name}-${size}.jpg`;
+export const photoSrcSet = (p: Photo) =>
+  `${base}photos/${p.name}-800.jpg 800w, ${base}photos/${p.name}-1600.jpg 1600w`;

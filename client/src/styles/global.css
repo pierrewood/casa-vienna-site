@@ -1260,3 +1260,27 @@ button.steps__item {
     display: none; /* su mobile si scorre con lo swipe */
   }
 }
+
+/* ============ Conferma azioni & anteprima ============ */
+.btn--danger-solid {
+  background: var(--danger);
+  color: #fff;
+}
+.booking-item__confirm {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.booking-item__confirm span {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.demo-banner {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 8px max(16px, env(safe-area-inset-left, 0px));
+}
+.demo-banner code {
+  font-weight: 700;
+}
