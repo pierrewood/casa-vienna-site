@@ -27,7 +27,7 @@ export const bookingSchema = staySchema.extend({
     .max(20)
     .default(''),
   notes: z.string().trim().max(1000).default(''),
-  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'È necessario accettare le condizioni' }) }),
+  acceptTerms: z.literal(true, { error: 'È necessario accettare le condizioni' }),
   /** Campo trappola anti-spam: deve restare vuoto */
   website: z.string().max(0).optional(),
 });

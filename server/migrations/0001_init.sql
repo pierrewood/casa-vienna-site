@@ -1,10 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-
-export type Db = DatabaseSync;
-
-const SCHEMA = `
+-- Schema iniziale del database Casa Vienna (Cloudflare D1)
 CREATE TABLE IF NOT EXISTS bookings (
   id            TEXT PRIMARY KEY,
   check_in      TEXT NOT NULL,
@@ -47,26 +41,10 @@ CREATE TABLE IF NOT EXISTS sync_log (
   message    TEXT NOT NULL DEFAULT '',
   events     INTEGER NOT NULL DEFAULT 0
 );
-`;
 
-export function openDatabase(file: string): Db {
-  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec(SCHEMA);
-  return db;
-}
-
-/** Esegue `fn` in una transazione IMMEDIATE (blocca scritture concorrenti). */
-export function transaction<T>(db: Db, fn: () => T): T {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
-}
+-- Limitazione tentativi (login, nuove prenotazioni) per indirizzo IP
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  count        INTEGER NOT NULL
+);

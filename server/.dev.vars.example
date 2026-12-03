@@ -1,0 +1,6 @@
+# Copia in .dev.vars per lo sviluppo locale (non va su GitHub)
+ADMIN_PASSWORD=demo
+ADMIN_TOKEN_SECRET=una-stringa-casuale-lunga
+ICAL_EXPORT_TOKEN=token-segreto
+BOOKING_ICAL_URL=
+BREVO_API_KEY=

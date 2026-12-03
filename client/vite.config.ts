@@ -7,8 +7,8 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:3001',
-      '/calendar': 'http://localhost:3001',
+      '/api': 'http://localhost:8787',
+      '/calendar': 'http://localhost:8787',
     },
   },
 });

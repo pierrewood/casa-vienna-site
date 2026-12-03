@@ -7,3 +7,5 @@ server/data/
 *.db-wal
 *.db-shm
 dist-demo/
+.dev.vars
+.wrangler/

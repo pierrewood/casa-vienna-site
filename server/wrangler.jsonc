@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "casa-vienna",
+  "main": "src/worker.ts",
+  "compatibility_date": "2025-06-01",
+  "observability": { "enabled": true },
+
+  // Frontend React (build di client/). Le richieste /api e /calendar passano dal Worker,
+  // tutto il resto è servito come sito statico con fallback SPA.
+  "assets": {
+    "directory": "../client/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/calendar/*"]
+  },
+
+  // Database Cloudflare D1. Dopo `wrangler d1 create casa-vienna` incolla qui il database_id.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "casa-vienna",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Sincronizzazione calendario Booking.com ogni 15 minuti
+  "triggers": { "crons": ["*/15 * * * *"] },
+
+  // Impostazioni non segrete. I segreti si impostano con `wrangler secret put NOME`:
+  // ADMIN_PASSWORD, ADMIN_TOKEN_SECRET, ICAL_EXPORT_TOKEN, BOOKING_ICAL_URL, BREVO_API_KEY
+  "vars": {
+    "PUBLIC_URL": "https://casa-vienna.example.workers.dev",
+    "AUTO_CONFIRM": "false",
+    "SENDER_EMAIL": "",
+    "SENDER_NAME": "Casa Vienna",
+    "OWNER_EMAIL": ""
+  }
+
+  // Dominio personalizzato (dopo aver aggiunto il dominio al tuo account Cloudflare):
+  // "routes": [{ "pattern": "casavienna.it", "custom_domain": true }]
+}

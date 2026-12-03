@@ -1,116 +1,222 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import express, { type NextFunction, type Request, type Response } from 'express';
-import helmet from 'helmet';
+import { Hono, type Context } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import { ZodError } from 'zod';
-import type { PropertyConfig } from './config/property.js';
-import type { Db } from './db/database.js';
-import { today as defaultToday } from './lib/dates.js';
-import { adminRouter } from './routes/admin.js';
-import { publicRouter } from './routes/public.js';
-import { BookingService } from './services/bookings.js';
-import { CalendarSyncService } from './services/calendarSync.js';
+import { property as defaultProperty, type PropertyConfig } from './config/property.js';
+import type { Env } from './env.js';
+import { checkPassword, issueToken, verifyToken } from './lib/auth.js';
+import { addDays, addMonths, diffDays, today as defaultToday } from './lib/dates.js';
+import { allow } from './lib/rateLimit.js';
+import {
+  availabilityQuerySchema,
+  bookingSchema,
+  lookupSchema,
+  loginSchema,
+  staySchema,
+  statusSchema,
+} from './routes/validation.js';
+import { BookingService, type BookingStatus } from './services/bookings.js';
+import { CalendarSyncService, type Fetcher } from './services/calendarSync.js';
 import { Mailer } from './services/mailer.js';
-import { StayError } from './services/pricing.js';
+import { minNightsFor, StayError } from './services/pricing.js';
 
 export interface AppOptions {
-  db: Db;
-  property: PropertyConfig;
-  adminPassword: string;
-  tokenSecret: string;
-  autoConfirm: boolean;
-  bookingIcalUrl: string;
-  icalExportToken: string;
-  mailer?: Mailer;
-  fetcher?: (url: string) => Promise<string>;
+  property?: PropertyConfig;
   today?: () => string;
-  /** Cartella della build del frontend da servire (produzione). */
-  staticDir?: string;
+  fetcher?: Fetcher;
+  /** Disattiva la limitazione dei tentativi (test). */
   rateLimit?: boolean;
 }
 
-export function createApp(opts: AppOptions) {
+/** Servizi costruiti a partire dai binding del Worker. */
+export function services(env: Env, opts: AppOptions = {}) {
+  const property = opts.property ?? defaultProperty;
   const today = opts.today ?? (() => defaultToday());
-  const bookings = new BookingService(opts.db, opts.property, { autoConfirm: opts.autoConfirm, today });
-  const sync = new CalendarSyncService(opts.db, {
-    icalUrl: opts.bookingIcalUrl,
-    fetcher: opts.fetcher,
-    calendarName: opts.property.name,
-  });
-  const mailer =
-    opts.mailer ??
-    new Mailer(
-      { host: '', port: 0, secure: false, user: '', pass: '', from: '', ownerEmail: '', publicUrl: '' },
-      opts.property,
-    );
-  const icalExportPath = `/calendar/casa-vienna.ics${opts.icalExportToken ? `?token=${opts.icalExportToken}` : ''}`;
-  const rateLimit = opts.rateLimit ?? true;
-
-  const app = express();
-  app.set('trust proxy', 1);
-  app.disable('x-powered-by');
-  app.use(
-    helmet({
-      contentSecurityPolicy: {
-        directives: {
-          'img-src': ["'self'", 'data:', 'https:'],
-        },
+  return {
+    property,
+    today,
+    bookings: new BookingService(env.DB, property, { autoConfirm: env.AUTO_CONFIRM === 'true', today }),
+    sync: new CalendarSyncService(env.DB, {
+      icalUrl: env.BOOKING_ICAL_URL ?? '',
+      fetcher: opts.fetcher,
+      calendarName: property.name,
+    }),
+    mailer: new Mailer(
+      {
+        apiKey: env.BREVO_API_KEY ?? '',
+        senderEmail: env.SENDER_EMAIL ?? '',
+        senderName: env.SENDER_NAME ?? '',
+        ownerEmail: env.OWNER_EMAIL ?? '',
+        publicUrl: env.PUBLIC_URL ?? '',
       },
-    }),
-  );
-  app.use(express.json({ limit: '50kb' }));
+      property,
+    ),
+  };
+}
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
-  app.use('/api', publicRouter({ property: opts.property, bookings, mailer, today, rateLimit }));
-  app.use(
-    '/api/admin',
-    adminRouter({
-      bookings,
-      sync,
-      mailer,
-      adminPassword: opts.adminPassword,
-      tokenSecret: opts.tokenSecret,
-      icalExportPath,
-      rateLimit,
-    }),
-  );
+type Services = ReturnType<typeof services>;
+type AppEnv = { Bindings: Env; Variables: { s: Services } };
 
-  /** Calendario iCal da importare su Booking.com (Extranet → Sincronizza calendari → Importa). */
-  app.get('/calendar/casa-vienna.ics', (req, res) => {
-    if (opts.icalExportToken && req.query.token !== opts.icalExportToken) {
-      return res.status(403).send('Forbidden');
-    }
-    res.type('text/calendar; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.send(sync.exportIcal());
+const json = <T>(c: Context, schema: { parse: (v: unknown) => T }) =>
+  c.req.json().then(schema.parse, (err) => {
+    if (err instanceof ZodError) throw err;
+    throw new BadRequest('JSON non valido');
   });
 
-  app.use('/api', (_req, res) => res.status(404).json({ error: 'Risorsa non trovata', code: 'NOT_FOUND' }));
+class BadRequest extends Error {}
 
-  if (opts.staticDir && fs.existsSync(opts.staticDir)) {
-    const indexHtml = path.join(opts.staticDir, 'index.html');
-    app.use(express.static(opts.staticDir, { index: false, maxAge: '7d' }));
-    // Fallback SPA: tutte le altre rotte servono index.html
-    app.get('*', (_req, res) => {
-      res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(indexHtml);
-    });
+/** Esegue un'attività dopo la risposta (email) senza bloccare l'utente. */
+function background(c: Context, task: Promise<unknown>) {
+  try {
+    c.executionCtx.waitUntil(task);
+  } catch {
+    void task; // fuori da un Worker (test)
   }
+}
 
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+export function createApp(opts: AppOptions = {}) {
+  const app = new Hono<AppEnv>();
+  const limitsOn = opts.rateLimit ?? true;
+
+  const clientIp = (c: Context) => c.req.header('cf-connecting-ip') ?? 'local';
+  const limited = async (c: Context<AppEnv>, name: string, limit: number) =>
+    limitsOn && !(await allow(c.env.DB, `${name}:${clientIp(c)}`, limit, 15 * 60_000));
+  const tooMany = (c: Context) =>
+    c.json({ error: 'Troppi tentativi. Riprova tra qualche minuto.', code: 'RATE_LIMITED' }, 429);
+
+  app.use('*', secureHeaders());
+  app.use('*', async (c, next) => {
+    c.set('s', services(c.env, opts));
+    await next();
+  });
+
+  app.get('/api/health', (c) => c.json({ ok: true }));
+
+  // ---------- API pubbliche ----------
+  app.get('/api/property', (c) => {
+    const { property, today } = c.var.s;
+    const t = today();
+    return c.json({
+      ...property,
+      bookingWindow: {
+        firstCheckIn: addDays(t, property.minAdvanceDays),
+        lastCheckOut: addMonths(t, property.bookingWindowMonths),
+      },
+    });
+  });
+
+  app.get('/api/availability', async (c) => {
+    const { from, to } = availabilityQuerySchema.parse(c.req.query());
+    if (diffDays(from, to) > 400 || to <= from) {
+      return c.json({ error: 'Intervallo non valido', code: 'INVALID_RANGE' }, 400);
+    }
+    return c.json({ from, to, unavailable: await c.var.s.bookings.unavailableNights(from, to) });
+  });
+
+  app.post('/api/quote', async (c) => {
+    const stay = await json(c, staySchema);
+    const quote = await c.var.s.bookings.quote(stay);
+    return c.json({ ...quote, minNights: minNightsFor(c.var.s.property, stay.checkIn) });
+  });
+
+  app.post('/api/bookings', async (c) => {
+    if (await limited(c, 'booking', 10)) return tooMany(c);
+    const { acceptTerms: _a, website: _w, ...input } = await json(c, bookingSchema);
+    const booking = await c.var.s.bookings.create(input);
+    background(c, c.var.s.mailer.bookingReceived(booking));
+    return c.json(booking, 201);
+  });
+
+  app.post('/api/bookings/lookup', async (c) => {
+    if (await limited(c, 'lookup', 30)) return tooMany(c);
+    const { code, email } = await json(c, lookupSchema);
+    const booking = await c.var.s.bookings.findForGuest(code, email);
+    if (!booking) return c.json({ error: 'Prenotazione non trovata', code: 'NOT_FOUND' }, 404);
+    return c.json(booking);
+  });
+
+  // ---------- Calendario per Booking.com ----------
+  app.get('/calendar/casa-vienna.ics', async (c) => {
+    const token = c.env.ICAL_EXPORT_TOKEN;
+    if (token && c.req.query('token') !== token) return c.text('Forbidden', 403);
+    return c.body(await c.var.s.sync.exportIcal(), 200, {
+      'Content-Type': 'text/calendar; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    });
+  });
+
+  // ---------- Area gestore ----------
+  app.post('/api/admin/login', async (c) => {
+    const expected = c.env.ADMIN_PASSWORD ?? '';
+    if (!expected || !c.env.ADMIN_TOKEN_SECRET) {
+      return c.json(
+        { error: 'Area gestore non configurata (impostare ADMIN_PASSWORD e ADMIN_TOKEN_SECRET)', code: 'ADMIN_DISABLED' },
+        503,
+      );
+    }
+    if (await limited(c, 'login', 10)) return tooMany(c);
+    const { password } = await json(c, loginSchema);
+    if (!(await checkPassword(password, expected))) {
+      return c.json({ error: 'Password errata', code: 'UNAUTHORIZED' }, 401);
+    }
+    return c.json(await issueToken(c.env.ADMIN_TOKEN_SECRET));
+  });
+
+  app.use('/api/admin/*', async (c, next) => {
+    const header = c.req.header('authorization') ?? '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const secret = c.env.ADMIN_TOKEN_SECRET;
+    if (secret && token && (await verifyToken(token, secret))) return next();
+    return c.json({ error: 'Accesso non autorizzato', code: 'UNAUTHORIZED' }, 401);
+  });
+
+  app.get('/api/admin/dashboard', async (c) => {
+    const { bookings, sync } = c.var.s;
+    const token = c.env.ICAL_EXPORT_TOKEN;
+    return c.json({
+      stats: await bookings.stats(),
+      sync: { enabled: sync.enabled, status: await sync.status() },
+      icalExportPath: `/calendar/casa-vienna.ics${token ? `?token=${encodeURIComponent(token)}` : ''}`,
+    });
+  });
+
+  app.get('/api/admin/bookings', async (c) => {
+    const s = c.req.query('status');
+    const status = s && ['pending', 'confirmed', 'cancelled'].includes(s) ? (s as BookingStatus) : undefined;
+    return c.json(await c.var.s.bookings.list({ status, upcomingOnly: c.req.query('upcoming') === 'true' }));
+  });
+
+  app.get('/api/admin/blocks', async (c) => {
+    const { from, to } = availabilityQuerySchema.parse(c.req.query());
+    return c.json(await c.var.s.bookings.blockedRanges(from, to));
+  });
+
+  app.patch('/api/admin/bookings/:id', async (c) => {
+    const { status } = await json(c, statusSchema);
+    const { bookings, mailer } = c.var.s;
+    const before = await bookings.get(c.req.param('id'));
+    const booking = await bookings.updateStatus(c.req.param('id'), status);
+    if (!booking) return c.json({ error: 'Prenotazione non trovata', code: 'NOT_FOUND' }, 404);
+    if (before?.status !== booking.status) background(c, mailer.statusChanged(booking));
+    return c.json(booking);
+  });
+
+  app.post('/api/admin/sync', async (c) => c.json(await c.var.s.sync.syncBookingCom()));
+
+  app.all('/api/*', (c) => c.json({ error: 'Risorsa non trovata', code: 'NOT_FOUND' }, 404));
+  app.all('/calendar/*', (c) => c.text('Not found', 404));
+
+  app.onError((err, c) => {
     if (err instanceof ZodError) {
       const fields = Object.fromEntries(err.issues.map((i) => [i.path.join('.') || '_', i.message]));
-      return res.status(400).json({ error: 'Dati non validi', code: 'VALIDATION', fields });
+      return c.json({ error: 'Dati non validi', code: 'VALIDATION', fields }, 400);
     }
     if (err instanceof StayError) {
-      return res.status(err.code === 'NOT_AVAILABLE' ? 409 : 422).json({ error: err.message, code: err.code });
+      return c.json({ error: err.message, code: err.code }, err.code === 'NOT_AVAILABLE' ? 409 : 422);
     }
-    if (err instanceof SyntaxError && 'body' in err) {
-      return res.status(400).json({ error: 'JSON non valido', code: 'BAD_JSON' });
-    }
+    if (err instanceof BadRequest) return c.json({ error: err.message, code: 'BAD_JSON' }, 400);
     console.error(err);
-    res.status(500).json({ error: 'Errore interno del server', code: 'INTERNAL' });
+    return c.json({ error: 'Errore interno del server', code: 'INTERNAL' }, 500);
   });
 
-  return { app, bookings, sync };
+  return app;
 }

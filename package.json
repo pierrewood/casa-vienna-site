@@ -2,15 +2,17 @@
   "name": "casa-vienna",
   "private": true,
   "version": "1.0.0",
-  "description": "Sito di prenotazione diretta per la casa vacanze Casa Vienna (React + TypeScript)",
+  "description": "Sito di prenotazione diretta per la casa vacanze Casa Vienna (React + Cloudflare Workers + D1)",
   "workspaces": [
     "server",
     "client"
   ],
   "scripts": {
-    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
-    "build": "npm run build -w client && npm run build -w server",
-    "start": "npm run start -w server",
+    "dev": "npm run build -w client && concurrently -n api,web -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "db:migrate:local": "npm run db:migrate:local -w server",
+    "db:migrate:remote": "npm run db:migrate:remote -w server",
+    "deploy": "npm run build && npm run deploy -w server",
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client"
   },

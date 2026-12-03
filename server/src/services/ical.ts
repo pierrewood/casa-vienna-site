@@ -81,13 +81,15 @@ function escapeText(value: string): string {
 }
 
 /** Piega le righe più lunghe di 75 ottetti come richiesto dalla RFC. */
+const encoder = new TextEncoder();
+const byteLength = (s: string) => encoder.encode(s).length;
+
 function fold(line: string): string {
-  const bytes = Buffer.from(line, 'utf8');
-  if (bytes.length <= 75) return line;
+  if (byteLength(line) <= 75) return line;
   const parts: string[] = [];
   let chunk = '';
   for (const ch of line) {
-    if (Buffer.byteLength(chunk + ch, 'utf8') > (parts.length === 0 ? 75 : 74)) {
+    if (byteLength(chunk + ch) > (parts.length === 0 ? 75 : 74)) {
       parts.push(chunk);
       chunk = '';
     }

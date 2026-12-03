@@ -1,14 +1,11 @@
-import nodemailer, { type Transporter } from 'nodemailer';
 import type { PropertyConfig } from '../config/property.js';
 import type { Booking } from './bookings.js';
 
 interface MailerOptions {
-  host: string;
-  port: number;
-  secure: boolean;
-  user: string;
-  pass: string;
-  from: string;
+  /** Chiave API Brevo (piano gratuito: 300 email al giorno). Se vuota, le email vanno solo nel log. */
+  apiKey: string;
+  senderEmail: string;
+  senderName: string;
   ownerEmail: string;
   publicUrl: string;
 }
@@ -25,35 +22,30 @@ const STATUS_LABEL: Record<Booking['status'], string> = {
   cancelled: 'cancellata',
 };
 
-/**
- * Invio email di notifica. Se SMTP non è configurato le email vengono solo
- * scritte nel log, così il sito funziona anche senza server di posta.
- */
 export class Mailer {
-  private transporter: Transporter | null;
-
   constructor(
     private readonly options: MailerOptions,
     private readonly property: PropertyConfig,
-  ) {
-    this.transporter = options.host
-      ? nodemailer.createTransport({
-          host: options.host,
-          port: options.port,
-          secure: options.secure,
-          auth: options.user ? { user: options.user, pass: options.pass } : undefined,
-        })
-      : null;
-  }
+  ) {}
 
   private async send(to: string, subject: string, text: string): Promise<void> {
     if (!to) return;
-    if (!this.transporter) {
-      console.info(`[mail] (SMTP non configurato) A: ${to} | ${subject}`);
+    if (!this.options.apiKey || !this.options.senderEmail) {
+      console.info(`[mail] (invio email non configurato) A: ${to} | ${subject}`);
       return;
     }
     try {
-      await this.transporter.sendMail({ from: this.options.from || this.options.user, to, subject, text });
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': this.options.apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          sender: { email: this.options.senderEmail, name: this.options.senderName || this.property.name },
+          to: [{ email: to }],
+          subject,
+          textContent: text,
+        }),
+      });
+      if (!res.ok) console.error(`[mail] Invio fallito: HTTP ${res.status} ${await res.text()}`);
     } catch (err) {
       console.error('[mail] Invio fallito:', (err as Error).message);
     }
@@ -72,39 +64,41 @@ export class Mailer {
 
   async bookingReceived(b: Booking): Promise<void> {
     const status = b.status === 'confirmed' ? 'è confermata' : 'è stata ricevuta ed è in attesa di conferma';
-    await this.send(
-      b.email,
-      `${this.property.name} - Prenotazione ${b.id}`,
-      [
-        `Gentile ${b.firstName},`,
-        '',
-        `grazie per aver scelto ${this.property.name}! La tua prenotazione ${status}.`,
-        '',
-        this.summary(b),
-        '',
-        `Puoi controllare lo stato della prenotazione qui: ${this.options.publicUrl}/prenotazione`,
-        '',
-        `Per qualsiasi domanda: ${this.property.contactEmail} - ${this.property.contactPhone}`,
-      ].join('\n'),
-    );
-    await this.send(
-      this.options.ownerEmail,
-      `Nuova prenotazione ${b.id} - ${b.firstName} ${b.lastName}`,
-      [
-        this.summary(b),
-        '',
-        `Ospite: ${b.firstName} ${b.lastName}`,
-        `Email: ${b.email}`,
-        `Telefono: ${b.phone}`,
-        b.country ? `Paese: ${b.country}` : null,
-        b.arrivalTime ? `Orario di arrivo previsto: ${b.arrivalTime}` : null,
-        b.notes ? `Note: ${b.notes}` : null,
-        '',
-        `Gestisci la prenotazione: ${this.options.publicUrl}/admin`,
-      ]
-        .filter((l) => l !== null)
-        .join('\n'),
-    );
+    await Promise.all([
+      this.send(
+        b.email,
+        `${this.property.name} - Prenotazione ${b.id}`,
+        [
+          `Gentile ${b.firstName},`,
+          '',
+          `grazie per aver scelto ${this.property.name}! La tua prenotazione ${status}.`,
+          '',
+          this.summary(b),
+          '',
+          `Puoi controllare lo stato della prenotazione qui: ${this.options.publicUrl}/prenotazione`,
+          '',
+          `Per qualsiasi domanda: ${this.property.contactEmail} - ${this.property.contactPhone}`,
+        ].join('\n'),
+      ),
+      this.send(
+        this.options.ownerEmail,
+        `Nuova prenotazione ${b.id} - ${b.firstName} ${b.lastName}`,
+        [
+          this.summary(b),
+          '',
+          `Ospite: ${b.firstName} ${b.lastName}`,
+          `Email: ${b.email}`,
+          `Telefono: ${b.phone}`,
+          b.country ? `Paese: ${b.country}` : null,
+          b.arrivalTime ? `Orario di arrivo previsto: ${b.arrivalTime}` : null,
+          b.notes ? `Note: ${b.notes}` : null,
+          '',
+          `Gestisci la prenotazione: ${this.options.publicUrl}/admin`,
+        ]
+          .filter((l) => l !== null)
+          .join('\n'),
+      ),
+    ]);
   }
 
   async statusChanged(b: Booking): Promise<void> {
