@@ -73,7 +73,7 @@ export function Layout() {
             </div>
           )}
           <p className="footer__copy">
-            © {new Date().getFullYear()} {name} · <Link to="/admin">Area gestore</Link>
+            © {new Date().getFullYear()} {name} · <a href="/admin">Area gestore</a>
           </p>
         </div>
       </footer>

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "casa-vienna",
+  "name": "casa-vienna-site",
   "main": "src/worker.ts",
   "compatibility_date": "2025-06-01",
   "observability": { "enabled": true },
@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "casa-vienna",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "b038522d-b074-4d26-a42a-a5a601a30cfc",
       "migrations_dir": "migrations"
     }
   ],
@@ -30,7 +30,7 @@
   // Impostazioni non segrete. I segreti si impostano con `wrangler secret put NOME`:
   // ADMIN_PASSWORD, ADMIN_TOKEN_SECRET, ICAL_EXPORT_TOKEN, BOOKING_ICAL_URL, BREVO_API_KEY
   "vars": {
-    "PUBLIC_URL": "https://casa-vienna.example.workers.dev",
+    "PUBLIC_URL": "https://casa-vienna-site.pierluigi-bosco.workers.dev",
     "AUTO_CONFIRM": "false",
     "SENDER_EMAIL": "",
     "SENDER_NAME": "Casa Vienna",
