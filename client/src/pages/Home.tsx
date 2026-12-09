@@ -147,7 +147,15 @@ export function Home() {
       </section>
 
       <section id="posizione" className="container section">
-        <h2>Posizione</h2>
+        <h2>Nel cuore del Salento</h2>
+        <ul className="distances">
+          {property.distances.map((d) => (
+            <li key={d.place}>
+              <span>{d.place}</span>
+              <strong>{d.distance}</strong>
+            </li>
+          ))}
+        </ul>
         <div className="card location">
           <div>
             <strong>{property.address}</strong>

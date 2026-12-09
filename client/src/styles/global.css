@@ -1284,3 +1284,23 @@ button.steps__item {
 .demo-banner code {
   font-weight: 700;
 }
+
+.distances {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.distances li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid rgba(29, 88, 120, 0.15);
+}
+.distances strong {
+  color: var(--brand, #1d5878);
+  white-space: nowrap;
+}

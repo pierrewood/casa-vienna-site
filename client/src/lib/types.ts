@@ -32,6 +32,7 @@ export interface Property {
   seasons: Season[];
   amenities: string[];
   rooms: { name: string; detail: string }[];
+  distances: { place: string; distance: string }[];
   houseRules: string[];
   cancellationPolicy: string;
   bookingWindow: { firstCheckIn: string; lastCheckOut: string };

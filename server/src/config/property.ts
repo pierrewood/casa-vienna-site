@@ -51,21 +51,23 @@ export interface PropertyConfig {
   seasons: Season[];
   amenities: string[];
   rooms: { name: string; detail: string }[];
+  /** Distanze dalle principali mete del Salento, mostrate nella sezione Posizione */
+  distances: { place: string; distance: string }[];
   houseRules: string[];
   cancellationPolicy: string;
 }
 
 export const property: PropertyConfig = {
   name: 'Casa Vienna',
-  tagline: 'Casa vacanze tra sole e mare, prenotata direttamente', // TODO
+  tagline: 'Nel cuore del Salento, tra il mare Ionio e l\'Adriatico',
   description: [
-    // TODO: copiare la descrizione dall'annuncio Booking.com
-    'Casa Vienna è una casa indipendente su un livello, con i caratteristici soffitti a volta, ambienti luminosi e arredi accoglienti: il posto ideale per una vacanza al mare in famiglia o tra amici.',
-    'Il soggiorno con divani e poltrone si apre su un soppalco in legno con due letti singoli. Completano la casa una camera matrimoniale, una cucina abitabile con tavolo da pranzo per tutti e un bagno con doccia.',
+    'Casa Vienna si trova a Salice Salentino, terra del celebre vino Negroamaro, in una posizione davvero centrale nel Salento: il punto di partenza ideale per scoprire ogni giorno un angolo diverso della penisola, senza mai cambiare alloggio.',
+    'In circa 20 minuti d\'auto si raggiungono le spiagge di sabbia bianca e il mare cristallino della costa ionica, da Porto Cesareo a Punta Prosciutto. Lecce, con il suo centro barocco, Piazza Sant\'Oronzo e il Duomo, è a circa 20 km, mentre il litorale adriatico, Gallipoli, Otranto e Santa Maria di Leuca sono tutti comodamente raggiungibili in giornata. L\'aeroporto di Brindisi dista 39 km.',
+    'La casa, con giardino e terrazza, ha i caratteristici soffitti a volta e ambienti luminosi e climatizzati: 2 camere da letto (una matrimoniale e un soppalco in legno con due letti singoli), un soggiorno con divani e poltrone, una cucina abitabile attrezzata con frigorifero e un bagno con bidet e asciugacapelli. Lenzuola e asciugamani sono inclusi.',
     'Prenotando direttamente da questo sito eviti le commissioni dei portali e parli subito con noi per qualsiasi esigenza.',
   ],
   address: 'Indirizzo da configurare', // TODO
-  city: 'Città da configurare', // TODO
+  city: 'Salice Salentino (LE) · Salento',
   mapsUrl: 'https://www.google.com/maps', // TODO
   bookingComUrl: 'https://www.booking.com', // TODO: link dell'annuncio Booking.com
   contactEmail: 'info@example.com', // TODO
@@ -98,6 +100,8 @@ export const property: PropertyConfig = {
     'TV a schermo piatto',
     'Biancheria e asciugamani',
     'Asciugacapelli',
+    'Giardino',
+    'Terrazza',
   ],
   // Ambienti ricavati dalle foto: verificare numero di posti letto e dettagli
   rooms: [
@@ -106,6 +110,16 @@ export const property: PropertyConfig = {
     { name: 'Soggiorno', detail: 'Soffitti a volta, divano e poltrone' },
     { name: 'Cucina abitabile', detail: 'Tavolo da pranzo, frigorifero, forno, piano cottura' },
     { name: 'Bagno', detail: 'Box doccia, bidet' },
+  ],
+  // Fonte: annuncio Booking.com (Lecce, aeroporto); le altre distanze sono stradali indicative
+  distances: [
+    { place: 'Mare Ionio – Porto Cesareo', distance: 'circa 18 km' },
+    { place: 'Lecce – Duomo e centro barocco', distance: '20 km' },
+    { place: 'Mare Adriatico – San Cataldo', distance: 'circa 35 km' },
+    { place: 'Aeroporto di Brindisi', distance: '39 km' },
+    { place: 'Gallipoli', distance: 'circa 45 km' },
+    { place: 'Otranto', distance: 'circa 65 km' },
+    { place: 'Santa Maria di Leuca', distance: 'circa 85 km' },
   ],
   houseRules: [
     'Non è consentito fumare all\'interno',
