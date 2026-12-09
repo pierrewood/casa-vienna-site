@@ -108,6 +108,7 @@ export const property: PropertyConfig = {
     'Asciugacapelli',
     'Giardino',
     'Terrazza',
+    'Parcheggio',
   ],
   // Ambienti ricavati dalle foto: verificare numero di posti letto e dettagli
   rooms: [
