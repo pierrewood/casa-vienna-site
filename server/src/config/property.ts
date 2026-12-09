@@ -104,7 +104,6 @@ export const property: PropertyConfig = {
     'Riscaldamento',
     'Cucina attrezzata',
     'Lavatrice',
-    'TV a schermo piatto',
     'Biancheria e asciugamani',
     'Asciugacapelli',
     'Giardino',
