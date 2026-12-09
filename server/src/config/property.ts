@@ -78,7 +78,7 @@ export const property: PropertyConfig = {
   bookingComUrl: 'https://www.booking.com/hotel/it/casa-vienna.it.html',
   airbnbUrl: 'https://www.airbnb.it/h/casavienna',
   contactEmail: 'info@example.com', // TODO
-  contactPhone: '+39 000 000 0000', // TODO
+  contactPhone: '+39 347 562 3490',
   checkInFrom: '15:00',
   checkOutBy: '10:00',
   maxGuests: 4,
