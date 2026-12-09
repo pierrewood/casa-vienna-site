@@ -74,7 +74,7 @@ export const property: PropertyConfig = {
   postalCode: '73015',
   mapsUrl: 'https://maps.app.goo.gl/FasoBjMzJkxbv1U27',
   geo: { lat: 40.3870362, lng: 17.9606711 },
-  bookingComUrl: 'https://www.booking.com', // TODO: link dell'annuncio Booking.com
+  bookingComUrl: 'https://www.booking.com/hotel/it/casa-vienna.it.html',
   contactEmail: 'info@example.com', // TODO
   contactPhone: '+39 000 000 0000', // TODO
   checkInFrom: '15:00',
