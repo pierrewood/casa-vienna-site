@@ -67,7 +67,7 @@ export const property: PropertyConfig = {
   description: [
     'Casa Vienna si trova a Salice Salentino, terra del celebre vino Negroamaro, in una posizione davvero centrale nel Salento: il punto di partenza ideale per scoprire ogni giorno un angolo diverso della penisola, senza mai cambiare alloggio.',
     'In circa 20 minuti d\'auto si raggiungono le spiagge di sabbia bianca e il mare cristallino della costa ionica, da Porto Cesareo a Punta Prosciutto. Lecce, con il suo centro barocco, Piazza Sant\'Oronzo e il Duomo, è a circa 20 km, mentre il litorale adriatico, Gallipoli, Otranto e Santa Maria di Leuca sono tutti comodamente raggiungibili in giornata. L\'aeroporto di Brindisi dista 39 km.',
-    'La casa, con giardino e terrazza, ha i caratteristici soffitti a volta e ambienti luminosi e climatizzati: 2 camere da letto (una matrimoniale e un soppalco in legno con due letti singoli), un soggiorno con divani e poltrone, una cucina abitabile attrezzata con frigorifero e un bagno con bidet e asciugacapelli. Lenzuola e asciugamani sono inclusi.',
+    'La casa, con giardino e terrazza, ha i caratteristici soffitti a volta e ambienti luminosi e climatizzati: 2 camere da letto (una matrimoniale e un soppalco in legno con due letti singoli), un soggiorno con divani e poltrone, una cucina abitabile attrezzata con frigorifero e un bagno con bidet e asciugacapelli. Lenzuola e asciugamani sono inclusi. Davanti a casa si parcheggia gratuitamente in strada, in un\'area separata dalla carreggiata e protetta da marciapiede e aiuole.',
     'Prenotando direttamente da questo sito eviti le commissioni dei portali e parli subito con noi per qualsiasi esigenza.',
   ],
   address: 'Via Maria Cristina di Savoia, 115',
@@ -108,7 +108,7 @@ export const property: PropertyConfig = {
     'Asciugacapelli',
     'Giardino',
     'Terrazza',
-    'Parcheggio',
+    'Parcheggio gratuito in strada',
   ],
   // Ambienti ricavati dalle foto: verificare numero di posti letto e dettagli
   rooms: [
