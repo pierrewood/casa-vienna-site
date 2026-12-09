@@ -29,6 +29,7 @@ export interface PropertyConfig {
   /** Coordinate della casa (da Google Maps), utili per mappe e dati strutturati SEO */
   geo: { lat: number; lng: number };
   bookingComUrl: string;
+  airbnbUrl: string;
   contactEmail: string;
   contactPhone: string;
   checkInFrom: string;
@@ -75,6 +76,7 @@ export const property: PropertyConfig = {
   mapsUrl: 'https://maps.app.goo.gl/FasoBjMzJkxbv1U27',
   geo: { lat: 40.3870362, lng: 17.9606711 },
   bookingComUrl: 'https://www.booking.com/hotel/it/casa-vienna.it.html',
+  airbnbUrl: 'https://www.airbnb.it/h/casavienna',
   contactEmail: 'info@example.com', // TODO
   contactPhone: '+39 000 000 0000', // TODO
   checkInFrom: '15:00',

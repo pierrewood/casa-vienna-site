@@ -14,6 +14,7 @@ export interface Property {
   city: string;
   mapsUrl: string;
   bookingComUrl: string;
+  airbnbUrl: string;
   contactEmail: string;
   contactPhone: string;
   checkInFrom: string;

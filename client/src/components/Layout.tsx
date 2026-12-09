@@ -70,6 +70,9 @@ export function Layout() {
               <a href={property.bookingComUrl} target="_blank" rel="noreferrer">
                 Ci trovi anche su Booking.com
               </a>
+              <a href={property.airbnbUrl} target="_blank" rel="noreferrer">
+                Ci trovi anche su Airbnb
+              </a>
             </div>
           )}
           <p className="footer__copy">
