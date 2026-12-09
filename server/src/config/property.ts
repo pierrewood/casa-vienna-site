@@ -25,6 +25,8 @@ export interface PropertyConfig {
   address: string;
   city: string;
   mapsUrl: string;
+  /** Coordinate della casa (da Google Maps), utili per mappe e dati strutturati SEO */
+  geo: { lat: number; lng: number };
   bookingComUrl: string;
   contactEmail: string;
   contactPhone: string;
@@ -68,7 +70,8 @@ export const property: PropertyConfig = {
   ],
   address: 'Indirizzo da configurare', // TODO
   city: 'Salice Salentino (LE) · Salento',
-  mapsUrl: 'https://www.google.com/maps', // TODO
+  mapsUrl: 'https://maps.app.goo.gl/FasoBjMzJkxbv1U27',
+  geo: { lat: 40.3870362, lng: 17.9606711 },
   bookingComUrl: 'https://www.booking.com', // TODO: link dell'annuncio Booking.com
   contactEmail: 'info@example.com', // TODO
   contactPhone: '+39 000 000 0000', // TODO
