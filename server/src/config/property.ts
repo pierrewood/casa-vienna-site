@@ -24,6 +24,7 @@ export interface PropertyConfig {
   description: string[];
   address: string;
   city: string;
+  postalCode: string;
   mapsUrl: string;
   /** Coordinate della casa (da Google Maps), utili per mappe e dati strutturati SEO */
   geo: { lat: number; lng: number };
@@ -68,8 +69,9 @@ export const property: PropertyConfig = {
     'La casa, con giardino e terrazza, ha i caratteristici soffitti a volta e ambienti luminosi e climatizzati: 2 camere da letto (una matrimoniale e un soppalco in legno con due letti singoli), un soggiorno con divani e poltrone, una cucina abitabile attrezzata con frigorifero e un bagno con bidet e asciugacapelli. Lenzuola e asciugamani sono inclusi.',
     'Prenotando direttamente da questo sito eviti le commissioni dei portali e parli subito con noi per qualsiasi esigenza.',
   ],
-  address: 'Indirizzo da configurare', // TODO
+  address: 'Via Maria Cristina di Savoia, 115',
   city: 'Salice Salentino (LE) · Salento',
+  postalCode: '73015',
   mapsUrl: 'https://maps.app.goo.gl/FasoBjMzJkxbv1U27',
   geo: { lat: 40.3870362, lng: 17.9606711 },
   bookingComUrl: 'https://www.booking.com', // TODO: link dell'annuncio Booking.com
