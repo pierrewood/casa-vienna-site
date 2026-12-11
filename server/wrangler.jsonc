@@ -5,13 +5,19 @@
   "compatibility_date": "2025-06-01",
   "observability": { "enabled": true },
 
-  // Frontend React (build di client/). Le richieste /api e /calendar passano dal Worker,
-  // tutto il resto è servito come sito statico con fallback SPA.
+  // Sito pubblicato solo sul dominio casa-vienna.it (collegato come Custom Domain):
+  // l'indirizzo *.workers.dev e le anteprime sono disattivati.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Frontend React (build di client/). Ogni richiesta passa prima dal Worker, che reindirizza
+  // www.casa-vienna.it al dominio principale, gestisce /api e /calendar e serve il resto come
+  // sito statico con fallback SPA.
   "assets": {
     "directory": "../client/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/calendar/*"]
+    "run_worker_first": true
   },
 
   // Database Cloudflare D1. Dopo `wrangler d1 create casa-vienna` incolla qui il database_id.
@@ -30,13 +36,16 @@
   // Impostazioni non segrete. I segreti si impostano con `wrangler secret put NOME`:
   // ADMIN_PASSWORD, ADMIN_TOKEN_SECRET, ICAL_EXPORT_TOKEN, BOOKING_ICAL_URL, BREVO_API_KEY
   "vars": {
-    "PUBLIC_URL": "https://casa-vienna-site.pierluigi-bosco.workers.dev",
+    "PUBLIC_URL": "https://casa-vienna.it",
     "AUTO_CONFIRM": "false",
     "SENDER_EMAIL": "info@casa-vienna.it",
     "SENDER_NAME": "Casa Vienna",
     "OWNER_EMAIL": "info@casa-vienna.it"
-  }
+  },
 
-  // Dominio personalizzato (dopo aver aggiunto il dominio al tuo account Cloudflare):
-  // "routes": [{ "pattern": "casavienna.it", "custom_domain": true }]
+  // Dominio personalizzato casa-vienna.it (zona gestita sullo stesso account Cloudflare)
+  "routes": [
+    { "pattern": "casa-vienna.it", "custom_domain": true },
+    { "pattern": "www.casa-vienna.it", "custom_domain": true }
+  ]
 }
