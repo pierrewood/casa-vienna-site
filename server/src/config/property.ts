@@ -77,7 +77,7 @@ export const property: PropertyConfig = {
   geo: { lat: 40.3870362, lng: 17.9606711 },
   bookingComUrl: 'https://www.booking.com/hotel/it/casa-vienna.it.html',
   airbnbUrl: 'https://www.airbnb.it/h/casavienna',
-  contactEmail: 'info@example.com', // TODO
+  contactEmail: 'info@casa-vienna.it',
   contactPhone: '+39 347 562 3490',
   checkInFrom: '15:00',
   checkOutBy: '10:00',
