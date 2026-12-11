@@ -32,9 +32,9 @@
   "vars": {
     "PUBLIC_URL": "https://casa-vienna-site.pierluigi-bosco.workers.dev",
     "AUTO_CONFIRM": "false",
-    "SENDER_EMAIL": "",
+    "SENDER_EMAIL": "info@casa-vienna.it",
     "SENDER_NAME": "Casa Vienna",
-    "OWNER_EMAIL": ""
+    "OWNER_EMAIL": "info@casa-vienna.it"
   }
 
   // Dominio personalizzato (dopo aver aggiunto il dominio al tuo account Cloudflare):
