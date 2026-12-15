@@ -81,7 +81,7 @@ Per provare la sincronizzazione in locale: con `npm run dev` attivo,
    ```bash
    npm run deploy
    ```
-   Il sito sarà online su `https://casa-vienna.<tuo-account>.workers.dev`.
+   Il sito è online su `https://casa-vienna.it` (l'indirizzo `*.workers.dev` è disattivato in `wrangler.jsonc`); l'area gestore è su `https://casa-vienna.it/admin`.
 
 **Aggiornamenti automatici da GitHub (facoltativo)**: in Cloudflare → *Workers & Pages* → *casa-vienna* → *Settings* → *Build*, collega il repository GitHub. Imposta come comando di build `npm ci && npm run build`, come comando di deploy `npx wrangler deploy` e come cartella `server`. Ogni push su `main` pubblicherà il sito.
 
