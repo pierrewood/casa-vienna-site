@@ -12,6 +12,17 @@ export function Layout() {
     if (!location.hash) window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
+  // Titolo della scheda durante la navigazione interna (al primo caricamento lo imposta il server)
+  useEffect(() => {
+    const p = location.pathname.replace(/\/+$/, '') || '/';
+    const titles: Record<string, string> = {
+      '/': 'Casa Vienna – Casa vacanze a Salice Salentino (Salento)',
+      '/prenota': 'Prenota Casa Vienna – Disponibilità e prezzi, Salento',
+      '/admin': 'Area gestore | Casa Vienna',
+    };
+    document.title = titles[p] ?? (p.startsWith('/prenotazione') ? 'La tua prenotazione | Casa Vienna' : 'Pagina non trovata | Casa Vienna');
+  }, [location.pathname]);
+
   const name = property?.name ?? 'Casa Vienna';
 
   return (

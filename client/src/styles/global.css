@@ -1304,3 +1304,7 @@ button.steps__item {
   color: var(--brand, #1d5878);
   white-space: nowrap;
 }
+
+/* Testo della home inserito dal server per i motori di ricerca, sostituito da React al caricamento */
+.seo-static { padding-block: 2rem; line-height: 1.6; }
+.seo-static h1 { margin-top: 0; }

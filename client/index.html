@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Casa Vienna - casa vacanze. Prenota direttamente al miglior prezzo, senza commissioni." />
+    <meta name="description" content="Casa vacanze a Salice Salentino, nel cuore del Salento: giardino, terrazza, 2 camere, fino a 4 ospiti. Prenota direttamente senza commissioni." />
     <meta name="theme-color" content="#1d5878" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -15,11 +15,19 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Font caricati senza bloccare la prima visualizzazione -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap"
+    />
     <link
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
-    <title>Casa Vienna · Casa vacanze</title>
+    <title>Casa Vienna – Casa vacanze a Salice Salentino (Salento)</title>
   </head>
   <body>
     <div id="root"></div>
