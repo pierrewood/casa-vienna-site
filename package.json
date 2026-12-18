@@ -2,7 +2,7 @@
   "name": "casa-vienna",
   "private": true,
   "version": "1.0.0",
-  "description": "Sito di prenotazione diretta per la casa vacanze Casa Vienna (React + Cloudflare Workers + D1)",
+  "description": "Sito di prenotazione diretta per Casa Vienna, locazione turistica breve (React + Cloudflare Workers + D1)",
   "workspaces": [
     "server",
     "client"

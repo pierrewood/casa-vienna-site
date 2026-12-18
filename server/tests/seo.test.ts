@@ -56,7 +56,7 @@ describe('SEO', () => {
     expect(tags).toContain('hreflang="en" href="https://casa-vienna.it/en/book"');
     expect(tags).toContain('hreflang="x-default" href="https://casa-vienna.it/prenota"');
     const html = homeStaticHtml(property, 'en');
-    expect(html).toContain('holiday home');
+    expect(html).toContain('holiday rental');
     expect(html).toContain('Free Wi-Fi');
     expect(html).toContain(property.cin);
   });

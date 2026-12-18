@@ -1,6 +1,6 @@
 # Casa Vienna: sito di prenotazione diretta
 
-Sito web responsive (desktop e mobile, installabile come app) per le prenotazioni dirette della casa vacanze **Casa Vienna**, sincronizzato con il calendario di **Booking.com** per evitare doppie prenotazioni. Gira su **Cloudflare** (piano gratuito).
+Sito web responsive (desktop e mobile, installabile come app) per le prenotazioni dirette di **Casa Vienna** (locazione turistica breve, attività non imprenditoriale), sincronizzato con il calendario di **Booking.com** per evitare doppie prenotazioni. Gira su **Cloudflare** (piano gratuito).
 
 | Parte | Tecnologia |
 |---|---|
