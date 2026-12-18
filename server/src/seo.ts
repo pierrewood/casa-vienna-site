@@ -47,7 +47,7 @@ export const langOfPath = (pathname: string): Lang => (/^\/en(\/|$)/.test(pathna
 export function homeDescription(p: PropertyConfig, lang: Lang = 'it'): string {
   return lang === 'en'
     ? `Short-term holiday rental in ${town(p)}, in the heart of Salento, Puglia: garden, terrace, 2 bedrooms, ${p.maxGuests} guests. 15 km from the sea. Book direct, no fees.`
-    : `Locazione turistica breve a ${town(p)}, nel cuore del Salento: giardino, terrazza, 2 camere, ${p.maxGuests} ospiti. A 15 km dal mare, 20 da Lecce. Senza commissioni.`;
+    : `Vacanze a ${town(p)}, nel Salento, in una casa in locazione turistica breve: giardino, terrazza, 2 camere, ${p.maxGuests} ospiti, a 15 km dal mare. Senza commissioni.`;
 }
 
 export function pageMeta(pathname: string, p: PropertyConfig): PageMeta {
@@ -59,8 +59,8 @@ export function pageMeta(pathname: string, p: PropertyConfig): PageMeta {
 
   if (page?.it === '/') {
     return lang === 'en'
-      ? { lang, title: `${p.name} – Holiday rental in Salento, Puglia`, description: homeDescription(p, 'en'), index: true, status: 200, alternates: page }
-      : { lang, title: `${p.name} – Locazione turistica a ${t} (Salento)`, description: homeDescription(p, 'it'), index: true, status: 200, alternates: page };
+      ? { lang, title: `${p.name} – Holiday home rental in Salento, Puglia`, description: homeDescription(p, 'en'), index: true, status: 200, alternates: page }
+      : { lang, title: `${p.name} – Vacanze a ${t} (Salento)`, description: homeDescription(p, 'it'), index: true, status: 200, alternates: page };
   }
   if (page?.it === '/prenota') {
     return lang === 'en'

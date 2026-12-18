@@ -48,7 +48,7 @@ const it = {
     admin: 'Area gestore',
   },
   titles: {
-    home: 'Casa Vienna – Locazione turistica a Salice Salentino (Salento)',
+    home: 'Casa Vienna – Vacanze a Salice Salentino (Salento)',
     book: 'Prenota Casa Vienna – Disponibilità e prezzi, Salento',
     myBooking: 'La tua prenotazione | Casa Vienna',
     admin: 'Area gestore | Casa Vienna',
@@ -193,7 +193,7 @@ const en: Dict = {
     admin: 'Owner area',
   },
   titles: {
-    home: 'Casa Vienna – Holiday rental in Salento, Puglia',
+    home: 'Casa Vienna – Holiday home rental in Salento, Puglia',
     book: 'Book Casa Vienna – Availability and prices, Salento',
     myBooking: 'Your booking | Casa Vienna',
     admin: 'Area gestore | Casa Vienna',
