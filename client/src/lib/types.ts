@@ -36,6 +36,7 @@ export interface Property {
   distances: { place: string; distance: string }[];
   houseRules: string[];
   cancellationPolicy: string;
+  cin: string;
   bookingWindow: { firstCheckIn: string; lastCheckOut: string };
 }
 

@@ -8,7 +8,7 @@ import { createApp, services } from './app.js';
 import type { Env } from './env.js';
 import { cleanupRateLimits } from './lib/rateLimit.js';
 import { property } from './config/property.js';
-import { headTags, homeStaticHtml, pageMeta, robotsTxt, sitemapXml } from './seo.js';
+import { headTags, homeStaticHtml, normalizePath, pageMeta, robotsTxt, sitemapXml } from './seo.js';
 
 const app = createApp();
 
@@ -43,12 +43,14 @@ async function renderPage(assets: Fetcher, url: URL, baseUrl: string): Promise<R
   const index = await assets.fetch(new Request(new URL('/', url)));
   if (!index.ok) return index;
   const meta = pageMeta(url.pathname, property);
-  const isHome = url.pathname === '/' || url.pathname === '/index.html';
+  const path = normalizePath(url.pathname);
+  const isHome = path === '/' || path === '/en';
   let rewriter = new HTMLRewriter()
+    .on('html', { element: (el) => { el.setAttribute('lang', meta.lang); } })
     .on('head > title', { element: (el) => { el.setInnerContent(meta.title); } })
     .on('head > meta[name="description"]', { element: (el) => { el.setAttribute('content', meta.description); } })
     .on('head', { element: (el) => { el.append(`\n    ${headTags(url.pathname, property, baseUrl)}\n  `, { html: true }); } });
-  if (isHome) rewriter = rewriter.on('#root', { element: (el) => { el.setInnerContent(homeStaticHtml(property), { html: true }); } });
+  if (isHome) rewriter = rewriter.on('#root', { element: (el) => { el.setInnerContent(homeStaticHtml(property, meta.lang), { html: true }); } });
   const headers = new Headers(index.headers);
   headers.delete('ETag');
   headers.delete('Content-Length');

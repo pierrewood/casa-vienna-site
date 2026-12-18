@@ -1308,3 +1308,12 @@ button.steps__item {
 /* Testo della home inserito dal server per i motori di ricerca, sostituito da React al caricamento */
 .seo-static { padding-block: 2rem; line-height: 1.6; }
 .seo-static h1 { margin-top: 0; }
+
+/* Selettore di lingua */
+.header__nav a.lang-switch {
+  font-size: 0.85rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  opacity: 0.8;
+}

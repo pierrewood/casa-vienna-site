@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { ZodError } from 'zod';
-import { property as defaultProperty, type PropertyConfig } from './config/property.js';
+import { localizedProperty, property as defaultProperty, type Lang, type PropertyConfig } from './config/property.js';
 import type { Env } from './env.js';
 import { checkPassword, issueToken, verifyToken } from './lib/auth.js';
 import { addDays, addMonths, diffDays, today as defaultToday } from './lib/dates.js';
@@ -64,6 +64,38 @@ const json = <T>(c: Context, schema: { parse: (v: unknown) => T }) =>
 
 class BadRequest extends Error {}
 
+/** Lingua della richiesta: intestazione X-Lang o parametro ?lang= (predefinita: italiano). */
+const langOf = (c: Context): Lang => (c.req.header('x-lang') === 'en' || c.req.query('lang') === 'en' ? 'en' : 'it');
+
+/** Messaggi di errore in inglese per i codici restituiti dall'API (i numeri vengono dal messaggio italiano). */
+const EN_ERRORS: Record<string, (n: string) => string> = {
+  INVALID_RANGE: () => 'The departure date must be after the arrival date.',
+  TOO_SOON: (n) => (n ? `Online bookings require at least ${n} day(s) notice.` : 'The arrival date cannot be in the past.'),
+  TOO_FAR: (n) => `You can book at most ${n} months in advance.`,
+  MIN_NIGHTS: (n) => `The minimum stay for these dates is ${n} nights.`,
+  MAX_NIGHTS: (n) => `The maximum stay is ${n} nights.`,
+  NO_ADULTS: () => 'At least one adult is required.',
+  TOO_MANY_GUESTS: (n) => `The house can accommodate up to ${n} guests.`,
+  NOT_AVAILABLE: () => 'The selected dates are no longer available.',
+  RATE_LIMITED: () => 'Too many attempts. Please try again in a few minutes.',
+  NOT_FOUND: () => 'Booking not found',
+  VALIDATION: () => 'Invalid data',
+  BAD_JSON: () => 'Invalid request',
+  INTERNAL: () => 'Internal server error',
+};
+const EN_FIELDS: Record<string, string> = {
+  firstName: 'First name is required',
+  lastName: 'Last name is required',
+  email: 'Invalid email',
+  phone: 'Invalid phone number',
+  acceptTerms: 'You must accept the booking conditions',
+};
+export function translateError(code: string, message: string, lang: Lang): string {
+  if (lang !== 'en') return message;
+  const n = /\d+/.exec(message)?.[0] ?? '';
+  return EN_ERRORS[code]?.(n) ?? message;
+}
+
 /** Esegue un'attività dopo la risposta (email) senza bloccare l'utente. */
 function background(c: Context, task: Promise<unknown>) {
   try {
@@ -81,7 +113,7 @@ export function createApp(opts: AppOptions = {}) {
   const limited = async (c: Context<AppEnv>, name: string, limit: number) =>
     limitsOn && !(await allow(c.env.DB, `${name}:${clientIp(c)}`, limit, 15 * 60_000));
   const tooMany = (c: Context) =>
-    c.json({ error: 'Troppi tentativi. Riprova tra qualche minuto.', code: 'RATE_LIMITED' }, 429);
+    c.json({ error: translateError('RATE_LIMITED', 'Troppi tentativi. Riprova tra qualche minuto.', langOf(c)), code: 'RATE_LIMITED' }, 429);
 
   app.use('*', secureHeaders());
   app.use('*', async (c, next) => {
@@ -96,7 +128,7 @@ export function createApp(opts: AppOptions = {}) {
     const { property, today } = c.var.s;
     const t = today();
     return c.json({
-      ...property,
+      ...localizedProperty(property, langOf(c)),
       bookingWindow: {
         firstCheckIn: addDays(t, property.minAdvanceDays),
         lastCheckOut: addMonths(t, property.bookingWindowMonths),
@@ -121,7 +153,7 @@ export function createApp(opts: AppOptions = {}) {
   app.post('/api/bookings', async (c) => {
     if (await limited(c, 'booking', 10)) return tooMany(c);
     const { acceptTerms: _a, website: _w, ...input } = await json(c, bookingSchema);
-    const booking = await c.var.s.bookings.create(input);
+    const booking = await c.var.s.bookings.create({ ...input, lang: langOf(c) });
     background(c, c.var.s.mailer.bookingReceived(booking));
     return c.json(booking, 201);
   });
@@ -130,7 +162,7 @@ export function createApp(opts: AppOptions = {}) {
     if (await limited(c, 'lookup', 30)) return tooMany(c);
     const { code, email } = await json(c, lookupSchema);
     const booking = await c.var.s.bookings.findForGuest(code, email);
-    if (!booking) return c.json({ error: 'Prenotazione non trovata', code: 'NOT_FOUND' }, 404);
+    if (!booking) return c.json({ error: translateError('NOT_FOUND', 'Prenotazione non trovata', langOf(c)), code: 'NOT_FOUND' }, 404);
     return c.json(booking);
   });
 
@@ -195,7 +227,7 @@ export function createApp(opts: AppOptions = {}) {
     const { bookings, mailer } = c.var.s;
     const before = await bookings.get(c.req.param('id'));
     const booking = await bookings.updateStatus(c.req.param('id'), status);
-    if (!booking) return c.json({ error: 'Prenotazione non trovata', code: 'NOT_FOUND' }, 404);
+    if (!booking) return c.json({ error: translateError('NOT_FOUND', 'Prenotazione non trovata', langOf(c)), code: 'NOT_FOUND' }, 404);
     if (before?.status !== booking.status) background(c, mailer.statusChanged(booking));
     return c.json(booking);
   });
@@ -207,15 +239,21 @@ export function createApp(opts: AppOptions = {}) {
 
   app.onError((err, c) => {
     if (err instanceof ZodError) {
-      const fields = Object.fromEntries(err.issues.map((i) => [i.path.join('.') || '_', i.message]));
-      return c.json({ error: 'Dati non validi', code: 'VALIDATION', fields }, 400);
+      const en = langOf(c) === 'en';
+      const fields = Object.fromEntries(
+        err.issues.map((i) => {
+          const key = i.path.join('.') || '_';
+          return [key, en ? (EN_FIELDS[key] ?? 'Invalid value') : i.message];
+        }),
+      );
+      return c.json({ error: translateError('VALIDATION', 'Dati non validi', langOf(c)), code: 'VALIDATION', fields }, 400);
     }
     if (err instanceof StayError) {
-      return c.json({ error: err.message, code: err.code }, err.code === 'NOT_AVAILABLE' ? 409 : 422);
+      return c.json({ error: translateError(err.code, err.message, langOf(c)), code: err.code }, err.code === 'NOT_AVAILABLE' ? 409 : 422);
     }
-    if (err instanceof BadRequest) return c.json({ error: err.message, code: 'BAD_JSON' }, 400);
+    if (err instanceof BadRequest) return c.json({ error: translateError('BAD_JSON', err.message, langOf(c)), code: 'BAD_JSON' }, 400);
     console.error(err);
-    return c.json({ error: 'Errore interno del server', code: 'INTERNAL' }, 500);
+    return c.json({ error: translateError('INTERNAL', 'Errore interno del server', langOf(c)), code: 'INTERNAL' }, 500);
   });
 
   return app;

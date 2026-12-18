@@ -1,52 +1,56 @@
-import { euro, guestsLabel, mediumDate, plural } from '../lib/format';
+import { euro, mediumDate } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { Quote } from '../lib/types';
 
 export function PriceSummary({ quote, compact }: { quote: Quote; compact?: boolean }) {
   const avg = Math.round(quote.accommodation / quote.nights);
+  const { t } = useI18n();
+  const loc = t.locale;
+  const eur = (c: number) => euro(c, loc);
   return (
     <div className="price-summary">
       {!compact && (
         <dl className="price-summary__stay">
           <div>
-            <dt>Arrivo</dt>
-            <dd>{mediumDate(quote.checkIn)}</dd>
+            <dt>{t.price.arrival}</dt>
+            <dd>{mediumDate(quote.checkIn, loc)}</dd>
           </div>
           <div>
-            <dt>Partenza</dt>
-            <dd>{mediumDate(quote.checkOut)}</dd>
+            <dt>{t.price.departure}</dt>
+            <dd>{mediumDate(quote.checkOut, loc)}</dd>
           </div>
           <div>
-            <dt>Ospiti</dt>
-            <dd>{guestsLabel(quote.adults, quote.children)}</dd>
+            <dt>{t.price.guests}</dt>
+            <dd>{t.units.guests(quote.adults, quote.children)}</dd>
           </div>
         </dl>
       )}
       <ul className="price-summary__lines">
         <li>
           <span>
-            {euro(avg)} × {plural(quote.nights, 'notte', 'notti')}
+            {eur(avg)} × {t.units.nights(quote.nights)}
           </span>
-          <span>{euro(quote.accommodation)}</span>
+          <span>{eur(quote.accommodation)}</span>
         </li>
         {quote.extraGuests > 0 && (
           <li>
-            <span>Supplemento ospiti aggiuntivi</span>
-            <span>{euro(quote.extraGuests)}</span>
+            <span>{t.price.extraGuests}</span>
+            <span>{eur(quote.extraGuests)}</span>
           </li>
         )}
         <li>
-          <span>Pulizia finale</span>
-          <span>{euro(quote.cleaningFee)}</span>
+          <span>{t.price.cleaning}</span>
+          <span>{eur(quote.cleaningFee)}</span>
         </li>
         {quote.touristTax > 0 && (
           <li>
-            <span>Tassa di soggiorno</span>
-            <span>{euro(quote.touristTax)}</span>
+            <span>{t.price.touristTax}</span>
+            <span>{eur(quote.touristTax)}</span>
           </li>
         )}
         <li className="price-summary__total">
-          <span>Totale</span>
-          <span>{euro(quote.total)}</span>
+          <span>{t.price.total}</span>
+          <span>{eur(quote.total)}</span>
         </li>
       </ul>
     </div>

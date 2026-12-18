@@ -26,11 +26,14 @@ export interface Booking extends GuestDetails {
   quote: Quote;
   status: BookingStatus;
   source: string;
+  /** Lingua dell'ospite per le email */
+  lang: 'it' | 'en';
   createdAt: string;
   updatedAt: string;
 }
 
 export interface NewBooking extends GuestDetails {
+  lang?: 'it' | 'en';
   checkIn: string;
   checkOut: string;
   adults: number;
@@ -64,6 +67,7 @@ function rowToBooking(r: Row): Booking {
     quote: JSON.parse(String(r.price_json)) as Quote,
     status: String(r.status) as BookingStatus,
     source: String(r.source),
+    lang: r.lang === 'en' ? 'en' : 'it',
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at),
   };
@@ -140,8 +144,8 @@ export class BookingService {
         const result = await this.db
           .prepare(
             `INSERT INTO bookings (id, check_in, check_out, nights, adults, children, first_name, last_name, email,
-               phone, country, arrival_time, notes, total_cents, price_json, status, source, created_at, updated_at)
-             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'direct', ?17, ?17
+               phone, country, arrival_time, notes, total_cents, price_json, status, source, lang, created_at, updated_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'direct', ?18, ?17, ?17
              WHERE ${NO_OVERLAP('?2', '?3')}`,
           )
           .bind(
@@ -162,6 +166,7 @@ export class BookingService {
             JSON.stringify(quote),
             this.options.autoConfirm ? 'confirmed' : 'pending',
             now,
+            input.lang === 'en' ? 'en' : 'it',
           )
           .run();
         if (!result.meta.changes) {

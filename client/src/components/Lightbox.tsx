@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { photoSrc, photoSrcSet, type Photo } from '../lib/gallery';
+import { useI18n } from '../lib/i18n';
 
 interface Props {
   photos: Photo[];
@@ -11,6 +12,7 @@ interface Props {
 /** Visualizzatore a schermo intero: frecce, tastiera e swipe su mobile. */
 export function Lightbox({ photos, index, onChange, onClose }: Props) {
   const touchX = useRef<number | null>(null);
+  const { t } = useI18n();
   const photo = photos[index];
   const prev = () => onChange((index - 1 + photos.length) % photos.length);
   const next = () => onChange((index + 1) % photos.length);
@@ -51,10 +53,10 @@ export function Lightbox({ photos, index, onChange, onClose }: Props) {
         touchX.current = null;
       }}
     >
-      <button className="lightbox__close" onClick={onClose} aria-label="Chiudi">
+      <button className="lightbox__close" onClick={onClose} aria-label={t.lightbox.close}>
         ✕
       </button>
-      <button className="lightbox__nav lightbox__nav--prev" onClick={prev} aria-label="Foto precedente">
+      <button className="lightbox__nav lightbox__nav--prev" onClick={prev} aria-label={t.lightbox.prev}>
         ‹
       </button>
       <figure className="lightbox__figure">
@@ -65,7 +67,7 @@ export function Lightbox({ photos, index, onChange, onClose }: Props) {
           </span>
         </figcaption>
       </figure>
-      <button className="lightbox__nav lightbox__nav--next" onClick={next} aria-label="Foto successiva">
+      <button className="lightbox__nav lightbox__nav--next" onClick={next} aria-label={t.lightbox.next}>
         ›
       </button>
     </div>

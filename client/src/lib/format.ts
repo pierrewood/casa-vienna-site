@@ -1,24 +1,25 @@
-const euroFmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
-const euroShort = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+/** Formattazione di prezzi e date. `locale` è "it-IT" (predefinito) o "en-GB". */
+const nf = (locale: string, max?: number) =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: max });
 
-export const euro = (cents: number) => euroFmt.format(cents / 100);
-export const euroRounded = (cents: number) => euroShort.format(cents / 100);
+export const euro = (cents: number, locale = 'it-IT') => nf(locale).format(cents / 100);
+export const euroRounded = (cents: number, locale = 'it-IT') => nf(locale, 0).format(cents / 100);
 
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
-export const shortDate = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(toDate(iso));
+export const shortDate = (iso: string, locale = 'it-IT') =>
+  new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(toDate(iso));
 
-export const mediumDate = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+export const mediumDate = (iso: string, locale = 'it-IT') =>
+  new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
     toDate(iso),
   );
 
-export const longDate = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', { dateStyle: 'full', timeZone: 'UTC' }).format(toDate(iso));
+export const longDate = (iso: string, locale = 'it-IT') =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(toDate(iso));
 
-export const monthTitle = (year: number, month: number) =>
-  new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+export const monthTitle = (year: number, month: number, locale = 'it-IT') =>
+  new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, month, 1)),
   );
 

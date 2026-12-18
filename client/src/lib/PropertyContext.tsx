@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { api, setApiLang } from './api';
+import { useI18n } from './i18n';
 import type { Property } from './types';
 
 interface State {
@@ -10,14 +11,20 @@ interface State {
 const PropertyContext = createContext<State>({ property: null, error: null });
 
 export function PropertyProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>({ property: null, error: null });
+  const { lang } = useI18n();
+  const [state, setState] = useState<State & { lang?: string }>({ property: null, error: null });
+  setApiLang(lang);
 
   useEffect(() => {
+    let cancelled = false;
     api
-      .property()
-      .then((property) => setState({ property, error: null }))
-      .catch((err: Error) => setState({ property: null, error: err.message }));
-  }, []);
+      .property(lang)
+      .then((property) => !cancelled && setState({ property, error: null, lang }))
+      .catch((err: Error) => !cancelled && setState({ property: null, error: err.message, lang }));
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
 
   return <PropertyContext.Provider value={state}>{children}</PropertyContext.Provider>;
 }

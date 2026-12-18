@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { PriceSummary } from '../components/PriceSummary';
 import { api } from '../lib/api';
-import { STATUS_LABEL } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { useProperty } from '../lib/PropertyContext';
 import type { Booking } from '../lib/types';
 
@@ -11,6 +11,7 @@ export function MyBooking() {
   const location = useLocation();
   const state = location.state as { booking?: Booking; justCreated?: boolean } | null;
   const { property } = useProperty();
+  const { t, r } = useI18n();
 
   const [booking, setBooking] = useState<Booking | null>(state?.booking ?? null);
   const [code, setCode] = useState(codeParam ?? '');
@@ -39,39 +40,37 @@ export function MyBooking() {
             <div className="success-hero__icon" aria-hidden>
               ✓
             </div>
-            <h1>Grazie, {booking.firstName}!</h1>
+            <h1>{t.my.thanks(booking.firstName)}</h1>
             <p>
-              {booking.status === 'confirmed'
-                ? 'La tua prenotazione è confermata.'
-                : 'Abbiamo ricevuto la tua richiesta di prenotazione. Ti contatteremo a breve per la conferma.'}{' '}
-              Ti abbiamo inviato un riepilogo a <strong>{booking.email}</strong>.
+              {booking.status === 'confirmed' ? t.my.confirmed : t.my.received} {t.my.summarySent}{' '}
+              <strong>{booking.email}</strong>.
             </p>
           </div>
         )}
         <div className="card">
           <div className="booking-head">
             <div>
-              <span className="muted small">Codice prenotazione</span>
+              <span className="muted small">{t.my.code}</span>
               <div className="booking-code">{booking.id}</div>
             </div>
-            <span className={`badge badge--${booking.status}`}>{STATUS_LABEL[booking.status]}</span>
+            <span className={`badge badge--${booking.status}`}>{t.status[booking.status]}</span>
           </div>
           <PriceSummary quote={booking.quote} />
           {property && (
             <ul className="bullets small">
-              <li>Check-in dalle {property.checkInFrom}, check-out entro le {property.checkOutBy}</li>
+              <li>{t.my.times(property.checkInFrom, property.checkOutBy)}</li>
               <li>{property.address}, {property.city}</li>
               <li>
-                Contatti: <a href={`mailto:${property.contactEmail}`}>{property.contactEmail}</a> ·{' '}
+                {t.my.contacts}: <a href={`mailto:${property.contactEmail}`}>{property.contactEmail}</a> ·{' '}
                 <a href={`tel:${property.contactPhone.replace(/\s/g, '')}`}>{property.contactPhone}</a>
               </li>
             </ul>
           )}
-          <p className="muted small">Conserva il codice: ti servirà per consultare la prenotazione.</p>
+          <p className="muted small">{t.my.keepCode}</p>
         </div>
         <p className="center">
-          <Link to="/" className="btn btn--ghost">
-            Torna alla home
+          <Link to={r.home} className="btn btn--ghost">
+            {t.my.backHome}
           </Link>
         </p>
       </div>
@@ -80,11 +79,11 @@ export function MyBooking() {
 
   return (
     <div className="container page narrow">
-      <h1>La mia prenotazione</h1>
-      <p className="muted">Inserisci il codice ricevuto via email e l'indirizzo email usato per prenotare.</p>
+      <h1>{t.my.title}</h1>
+      <p className="muted">{t.my.intro}</p>
       <form className="card form" onSubmit={lookup}>
         <label className="field">
-          <span className="field__label">Codice prenotazione</span>
+          <span className="field__label">{t.my.code}</span>
           <input
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -99,7 +98,7 @@ export function MyBooking() {
         </label>
         {error && <div className="alert alert--error">{error}</div>}
         <button className="btn btn--primary btn--block" disabled={loading}>
-          {loading ? 'Ricerca…' : 'Cerca prenotazione'}
+          {loading ? t.my.searching : t.my.search}
         </button>
       </form>
     </div>

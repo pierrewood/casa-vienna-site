@@ -81,6 +81,28 @@ describe('API pubblica', () => {
     expect(res.body.bookingWindow.firstCheckIn).toBe('2027-03-02');
   });
 
+  it('restituisce testi ed errori in inglese con ?lang=en / X-Lang', async () => {
+    const res = await ctx.call('GET', '/api/property?lang=en');
+    expect(res.body.amenities).toContain('Free Wi-Fi');
+    expect(res.body.seasons[0].name).toBe('High season');
+    expect(res.body.cin).toBe('IT075065C200047912');
+    const err = await ctx.call('POST', '/api/quote', { checkIn: '2027-07-10', checkOut: '2027-07-12', adults: 2 }, { 'X-Lang': 'en' });
+    expect(err.body.error).toBe('The minimum stay for these dates is 3 nights.');
+    const bad = await ctx.call('POST', '/api/bookings', { checkIn: '2027-03-10', checkOut: '2027-03-13', adults: 2 }, { 'X-Lang': 'en' });
+    expect(bad.body.fields.firstName).toBe('First name is required');
+  });
+
+  it('salva la lingua della prenotazione', async () => {
+    const res = await ctx.call(
+      'POST',
+      '/api/bookings',
+      { checkIn: '2027-03-10', checkOut: '2027-03-13', adults: 2, children: 0, ...guest },
+      { 'X-Lang': 'en' },
+    );
+    expect(res.status).toBe(201);
+    expect(res.body.lang).toBe('en');
+  });
+
   it('calcola un preventivo', async () => {
     const res = await ctx.call('POST', '/api/quote', { checkIn: '2027-03-10', checkOut: '2027-03-13', adults: 3, children: 0 });
     expect(res.status).toBe(200);

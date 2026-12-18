@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { addDays, fromIso, monthGrid, WEEKDAYS } from '../lib/dates';
+import { addDays, fromIso, monthGrid } from '../lib/dates';
 import { monthTitle } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 
 interface Props {
   checkIn: string | null;
@@ -15,6 +16,8 @@ interface Props {
 }
 
 export function DateRangePicker({ checkIn, checkOut, onChange, unavailable, minDate, maxDate, months = 2, loading }: Props) {
+  const { t } = useI18n();
+  const c = t.calendar;
   const start = fromIso(checkIn ?? minDate);
   const [view, setView] = useState({ year: start.getUTCFullYear(), month: start.getUTCMonth() });
 
@@ -56,13 +59,13 @@ export function DateRangePicker({ checkIn, checkOut, onChange, unavailable, minD
   return (
     <div className={`calendar${loading ? ' is-loading' : ''}`}>
       <div className="calendar__nav">
-        <button type="button" className="icon-btn" onClick={() => shift(-1)} disabled={!canPrev} aria-label="Mese precedente">
+        <button type="button" className="icon-btn" onClick={() => shift(-1)} disabled={!canPrev} aria-label={c.prev}>
           ‹
         </button>
         <span className="calendar__hint">
-          {selectingCheckOut ? 'Seleziona la data di partenza' : 'Seleziona la data di arrivo'}
+          {selectingCheckOut ? c.selectDeparture : c.selectArrival}
         </span>
-        <button type="button" className="icon-btn" onClick={() => shift(1)} disabled={!canNext} aria-label="Mese successivo">
+        <button type="button" className="icon-btn" onClick={() => shift(1)} disabled={!canNext} aria-label={c.next}>
           ›
         </button>
       </div>
@@ -73,9 +76,9 @@ export function DateRangePicker({ checkIn, checkOut, onChange, unavailable, minD
           const m = d.getUTCMonth();
           return (
             <div className="calendar__month" key={`${y}-${m}`}>
-              <h4 className="calendar__title">{monthTitle(y, m)}</h4>
+              <h4 className="calendar__title">{monthTitle(y, m, t.locale)}</h4>
               <div className="calendar__grid" role="grid">
-                {WEEKDAYS.map((w) => (
+                {c.weekdays.map((w) => (
                   <span key={w} className="calendar__weekday">
                     {w}
                   </span>
@@ -105,7 +108,7 @@ export function DateRangePicker({ checkIn, checkOut, onChange, unavailable, minD
                       disabled={disabled}
                       onClick={() => handleClick(date)}
                       aria-pressed={isStart || isEnd}
-                      aria-label={`${date}${booked ? ' (occupato)' : ''}`}
+                      aria-label={`${date}${booked ? ` (${c.booked})` : ''}`}
                     >
                       {Number(date.slice(8))}
                     </button>
@@ -118,14 +121,14 @@ export function DateRangePicker({ checkIn, checkOut, onChange, unavailable, minD
       </div>
       <div className="calendar__legend">
         <span>
-          <i className="dot dot--free" /> Disponibile
+          <i className="dot dot--free" /> {c.available}
         </span>
         <span>
-          <i className="dot dot--booked" /> Occupato
+          <i className="dot dot--booked" /> {c.unavailable}
         </span>
         {(checkIn || checkOut) && (
           <button type="button" className="link-btn" onClick={() => onChange(null, null)}>
-            Cancella date
+            {c.clear}
           </button>
         )}
       </div>

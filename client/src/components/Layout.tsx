@@ -1,27 +1,38 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { switchLangPath, useI18n } from '../lib/i18n';
 import { useProperty } from '../lib/PropertyContext';
 
 export function Layout() {
   const { property } = useProperty();
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { lang, t, r } = useI18n();
 
   useEffect(() => {
     setOpen(false);
     if (!location.hash) window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
-  // Titolo della scheda durante la navigazione interna (al primo caricamento lo imposta il server)
+  // Titolo della scheda e lingua della pagina durante la navigazione interna
+  // (al primo caricamento li imposta il server)
   useEffect(() => {
     const p = location.pathname.replace(/\/+$/, '') || '/';
-    const titles: Record<string, string> = {
-      '/': 'Casa Vienna – Casa vacanze a Salice Salentino (Salento)',
-      '/prenota': 'Prenota Casa Vienna – Disponibilità e prezzi, Salento',
-      '/admin': 'Area gestore | Casa Vienna',
-    };
-    document.title = titles[p] ?? (p.startsWith('/prenotazione') ? 'La tua prenotazione | Casa Vienna' : 'Pagina non trovata | Casa Vienna');
-  }, [location.pathname]);
+    document.documentElement.lang = lang;
+    document.title =
+      p === r.home
+        ? t.titles.home
+        : p === r.book
+          ? t.titles.book
+          : p.startsWith(r.myBooking)
+            ? t.titles.myBooking
+            : p === '/admin'
+              ? t.titles.admin
+              : t.titles.notFound;
+  }, [location.pathname, lang, t, r]);
+
+  const otherLang = lang === 'it' ? 'en' : 'it';
+  const otherPath = switchLangPath(location.pathname, location.search, otherLang);
 
   const name = property?.name ?? 'Casa Vienna';
 
@@ -34,13 +45,13 @@ export function Layout() {
       )}
       <header className="header">
         <div className="container header__inner">
-          <Link to="/" className="brand">
+          <Link to={r.home} className="brand">
             <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" width={40} height={40} />
             <span>{name}</span>
           </Link>
           <button
             className="header__toggle"
-            aria-label="Menu"
+            aria-label={t.nav.menu}
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
@@ -49,14 +60,17 @@ export function Layout() {
             <span />
           </button>
           <nav className={`header__nav${open ? ' is-open' : ''}`}>
-            <NavLink to="/" end>
-              La casa
+            <NavLink to={r.home} end>
+              {t.nav.house}
             </NavLink>
-            <Link to={{ pathname: '/', hash: 'servizi' }}>Servizi</Link>
-            <Link to={{ pathname: '/', hash: 'posizione' }}>Posizione</Link>
-            <NavLink to="/prenotazione">La mia prenotazione</NavLink>
-            <NavLink to="/prenota" className="btn btn--primary btn--sm">
-              Prenota ora
+            <Link to={{ pathname: r.home, hash: 'servizi' }}>{t.nav.amenities}</Link>
+            <Link to={{ pathname: r.home, hash: 'posizione' }}>{t.nav.location}</Link>
+            <NavLink to={r.myBooking}>{t.nav.myBooking}</NavLink>
+            <Link to={otherPath} hrefLang={otherLang} lang={otherLang} aria-label={t.nav.languageLabel} className="lang-switch">
+              {t.nav.language}
+            </Link>
+            <NavLink to={r.book} className="btn btn--primary btn--sm">
+              {t.nav.bookNow}
             </NavLink>
           </nav>
         </div>
@@ -79,15 +93,16 @@ export function Layout() {
               <a href={`mailto:${property.contactEmail}`}>{property.contactEmail}</a>
               <a href={`tel:${property.contactPhone.replace(/\s/g, '')}`}>{property.contactPhone}</a>
               <a href={property.bookingComUrl} target="_blank" rel="noreferrer">
-                Ci trovi anche su Booking.com
+                {t.footer.booking}
               </a>
               <a href={property.airbnbUrl} target="_blank" rel="noreferrer">
-                Ci trovi anche su Airbnb
+                {t.footer.airbnb}
               </a>
             </div>
           )}
           <p className="footer__copy">
-            © {new Date().getFullYear()} {name} · <a href="/admin">Area gestore</a>
+            © {new Date().getFullYear()} {name}
+            {property && <> · CIN {property.cin}</>} · <a href="/admin">{t.footer.admin}</a>
           </p>
         </div>
       </footer>

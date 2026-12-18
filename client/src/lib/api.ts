@@ -1,3 +1,4 @@
+import { DICTS, type Lang } from './i18n';
 import type { Booking, BookingStatus, Dashboard, GuestForm, Property, Quote, SyncResult } from './types';
 
 export class ApiError extends Error {
@@ -11,16 +12,23 @@ export class ApiError extends Error {
   }
 }
 
+let apiLang: Lang = 'it';
+/** Lingua usata per testi dei dati e messaggi di errore restituiti dal server. */
+export const setApiLang = (lang: Lang) => {
+  apiLang = lang;
+};
+
 async function request<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set('Content-Type', 'application/json');
   if (init.token) headers.set('Authorization', `Bearer ${init.token}`);
+  if (!path.startsWith('/api/admin')) headers.set('X-Lang', apiLang);
 
   let res: Response;
   try {
     res = await fetch(path, { ...init, headers });
   } catch {
-    throw new ApiError('Impossibile contattare il server. Controlla la connessione.', 0, 'NETWORK');
+    throw new ApiError(DICTS[apiLang].network, 0, 'NETWORK');
   }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -42,7 +50,7 @@ interface Stay {
 }
 
 export const api = {
-  property: () => request<Property>('/api/property'),
+  property: (lang: Lang = 'it') => request<Property>(`/api/property?lang=${lang}`),
   availability: (from: string, to: string) =>
     request<{ unavailable: string[] }>(`/api/availability?from=${from}&to=${to}`),
   quote: (stay: Stay) => request<Quote>('/api/quote', { method: 'POST', body: JSON.stringify(stay) }),

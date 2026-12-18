@@ -15,7 +15,7 @@ describe('SEO', () => {
   });
 
   it('titoli e descrizioni entro le lunghezze consigliate', () => {
-    for (const path of ['/', '/prenota']) {
+    for (const path of ['/', '/prenota', '/en', '/en/book']) {
       const m = pageMeta(path, property);
       expect(m.title.length).toBeLessThanOrEqual(65);
       expect(m.description.length).toBeLessThanOrEqual(160);
@@ -36,15 +36,29 @@ describe('SEO', () => {
   });
 
   it('dati strutturati con almeno 5 immagini assolute', () => {
-    const d = structuredData(property, base) as { image: string[] };
+    const d = structuredData(property, base) as { image: { url: string }[]; identifier: string };
     expect(d.image.length).toBeGreaterThanOrEqual(5);
-    expect(d.image.every((u) => u.startsWith(base))).toBe(true);
+    expect(d.image.every((i) => i.url.startsWith(base))).toBe(true);
+    expect(d.identifier).toBe(property.cin);
   });
 
   it('testo statico della home con h1 ed escape HTML', () => {
     const html = homeStaticHtml({ ...property, tagline: '<script>x</script>' });
     expect(html).toContain('<h1>');
     expect(html).not.toContain('<script>');
+  });
+
+  it('versione inglese con hreflang e testi tradotti', () => {
+    expect(pageMeta('/en/', property)).toMatchObject({ lang: 'en', index: true, status: 200 });
+    expect(pageMeta('/en/nope', property)).toMatchObject({ lang: 'en', status: 404 });
+    const tags = headTags('/en/book', property, base);
+    expect(tags).toContain('hreflang="it" href="https://casa-vienna.it/prenota"');
+    expect(tags).toContain('hreflang="en" href="https://casa-vienna.it/en/book"');
+    expect(tags).toContain('hreflang="x-default" href="https://casa-vienna.it/prenota"');
+    const html = homeStaticHtml(property, 'en');
+    expect(html).toContain('holiday home');
+    expect(html).toContain('Free Wi-Fi');
+    expect(html).toContain(property.cin);
   });
 
   it('robots.txt e sitemap', () => {
@@ -54,6 +68,7 @@ describe('SEO', () => {
     expect(sm).toContain('<loc>https://casa-vienna.it/</loc>');
     expect(sm).toContain('<loc>https://casa-vienna.it/prenota</loc>');
     expect(sm).not.toContain('/admin');
+    expect(sm).toContain('<loc>https://casa-vienna.it/en/book</loc>');
   });
 
   it('distingue pagine e file statici', () => {

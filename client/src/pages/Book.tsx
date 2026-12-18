@@ -5,7 +5,8 @@ import { PriceSummary } from '../components/PriceSummary';
 import { Stepper } from '../components/Stepper';
 import { api, ApiError } from '../lib/api';
 import { addDays, diffDays } from '../lib/dates';
-import { euro, mediumDate, plural } from '../lib/format';
+import { euro, mediumDate } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import { useMediaQuery, useProperty } from '../lib/PropertyContext';
 import type { GuestForm, Quote } from '../lib/types';
 
@@ -24,6 +25,8 @@ const EMPTY_GUEST: GuestForm = {
 export function Book() {
   const { property } = useProperty();
   const navigate = useNavigate();
+  const { t, r } = useI18n();
+  const loc = t.locale;
   const isWide = useMediaQuery('(min-width: 760px)');
   const [params, setParams] = useSearchParams();
 
@@ -47,7 +50,7 @@ export function Book() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [quoting, setQuoting] = useState(false);
-  const [guest, setGuest] = useState<GuestForm>(EMPTY_GUEST);
+  const [guest, setGuest] = useState<GuestForm>({ ...EMPTY_GUEST, country: t.book.defaultCountry });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -87,7 +90,7 @@ export function Book() {
     };
   }, [checkIn, checkOut, adults, children]);
 
-  if (!property) return <div className="page-loader" aria-label="Caricamento" />;
+  if (!property) return <div className="page-loader" aria-label={t.loading} />;
 
   const maxGuests = property.maxGuests;
   const nights = checkIn && checkOut ? diffDays(checkIn, checkOut) : 0;
@@ -108,13 +111,13 @@ export function Book() {
     setFieldErrors({});
     try {
       const booking = await api.book({ checkIn, checkOut, adults, children }, guest);
-      navigate(`/prenotazione/${booking.id}`, { state: { booking, justCreated: true } });
+      navigate(`${r.myBooking}/${booking.id}`, { state: { booking, justCreated: true } });
     } catch (err) {
       if (err instanceof ApiError) {
         setSubmitError(err.message);
         if (err.fields) setFieldErrors(err.fields);
         if (err.code === 'NOT_AVAILABLE') loadAvailability();
-      } else setSubmitError('Si è verificato un errore imprevisto.');
+      } else setSubmitError(t.book.unexpected);
     } finally {
       setSubmitting(false);
     }
@@ -122,12 +125,12 @@ export function Book() {
 
   return (
     <div className="container page book">
-      <nav className="steps" aria-label="Passaggi">
+      <nav className="steps" aria-label={t.book.steps}>
         <button className={`steps__item${step === 1 ? ' is-active' : ''}`} onClick={() => update({ step: null })}>
-          <span>1</span> Date e ospiti
+          <span>1</span> {t.book.step1}
         </button>
         <span className={`steps__item${step === 2 ? ' is-active' : ''}`}>
-          <span>2</span> I tuoi dati
+          <span>2</span> {t.book.step2}
         </span>
       </nav>
 
@@ -136,7 +139,7 @@ export function Book() {
           {step === 1 ? (
             <>
               <section className="card">
-                <h2 className="card__title">Quando vuoi venire?</h2>
+                <h2 className="card__title">{t.book.when}</h2>
                 <DateRangePicker
                   checkIn={checkIn}
                   checkOut={checkOut}
@@ -149,31 +152,31 @@ export function Book() {
                 />
               </section>
               <section className="card">
-                <h2 className="card__title">Chi viene?</h2>
+                <h2 className="card__title">{t.book.who}</h2>
                 <Stepper
-                  label="Adulti"
-                  hint="Dai 13 anni in su"
+                  label={t.book.adults}
+                  hint={t.book.adultsHint}
                   value={adults}
                   min={1}
                   max={maxGuests - children}
                   onChange={(v) => update({ adulti: v })}
                 />
                 <Stepper
-                  label="Bambini"
-                  hint="Da 0 a 12 anni"
+                  label={t.book.children}
+                  hint={t.book.childrenHint}
                   value={children}
                   min={0}
                   max={maxGuests - adults}
                   onChange={(v) => update({ bambini: v })}
                 />
-                <p className="muted small">Massimo {plural(maxGuests, 'ospite', 'ospiti')}.</p>
+                <p className="muted small">{t.book.maxGuests(maxGuests)}</p>
               </section>
             </>
           ) : (
             <form className="card form" onSubmit={submit} noValidate>
-              <h2 className="card__title">I tuoi dati</h2>
+              <h2 className="card__title">{t.book.yourDetails}</h2>
               <div className="form__row">
-                <Field label="Nome" error={fieldErrors.firstName}>
+                <Field label={t.book.firstName} error={fieldErrors.firstName}>
                   <input
                     autoComplete="given-name"
                     required
@@ -181,7 +184,7 @@ export function Book() {
                     onChange={(e) => setField('firstName', e.target.value)}
                   />
                 </Field>
-                <Field label="Cognome" error={fieldErrors.lastName}>
+                <Field label={t.book.lastName} error={fieldErrors.lastName}>
                   <input
                     autoComplete="family-name"
                     required
@@ -191,7 +194,7 @@ export function Book() {
                 </Field>
               </div>
               <div className="form__row">
-                <Field label="Email" error={fieldErrors.email}>
+                <Field label={t.book.email} error={fieldErrors.email}>
                   <input
                     type="email"
                     inputMode="email"
@@ -201,7 +204,7 @@ export function Book() {
                     onChange={(e) => setField('email', e.target.value)}
                   />
                 </Field>
-                <Field label="Telefono" error={fieldErrors.phone}>
+                <Field label={t.book.phone} error={fieldErrors.phone}>
                   <input
                     type="tel"
                     inputMode="tel"
@@ -214,17 +217,17 @@ export function Book() {
                 </Field>
               </div>
               <div className="form__row">
-                <Field label="Paese di residenza" error={fieldErrors.country}>
+                <Field label={t.book.country} error={fieldErrors.country}>
                   <input
                     autoComplete="country-name"
                     value={guest.country}
                     onChange={(e) => setField('country', e.target.value)}
                   />
                 </Field>
-                <Field label="Orario di arrivo previsto" error={fieldErrors.arrivalTime}>
+                <Field label={t.book.arrivalTime} error={fieldErrors.arrivalTime}>
                   <select value={guest.arrivalTime} onChange={(e) => setField('arrivalTime', e.target.value)}>
-                    <option value="">Non lo so ancora</option>
-                    {['14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', 'Dopo le 22:00'].map(
+                    <option value="">{t.book.dontKnow}</option>
+                    {['14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', t.book.after22].map(
                       (t) => (
                         <option key={t}>{t}</option>
                       ),
@@ -232,7 +235,7 @@ export function Book() {
                   </select>
                 </Field>
               </div>
-              <Field label="Richieste particolari (facoltativo)" error={fieldErrors.notes}>
+              <Field label={t.book.notes} error={fieldErrors.notes}>
                 <textarea rows={3} value={guest.notes} onChange={(e) => setField('notes', e.target.value)} />
               </Field>
               {/* Campo nascosto anti-spam */}
@@ -250,39 +253,32 @@ export function Book() {
                   checked={guest.acceptTerms}
                   onChange={(e) => setField('acceptTerms', e.target.checked)}
                 />
-                <span>
-                  Accetto le condizioni di prenotazione e la politica di cancellazione: {property.cancellationPolicy}{' '}
-                  Acconsento al trattamento dei dati personali ai fini della prenotazione.
-                </span>
+                <span>{t.book.terms(property.cancellationPolicy)}</span>
               </label>
               {submitError && <div className="alert alert--error">{submitError}</div>}
               <div className="form__actions">
                 <button type="button" className="btn btn--ghost" onClick={() => update({ step: null })}>
-                  Indietro
+                  {t.book.back}
                 </button>
                 <button type="submit" className="btn btn--primary" disabled={submitting || !guest.acceptTerms}>
-                  {submitting ? 'Invio in corso…' : 'Invia prenotazione'}
+                  {submitting ? t.book.sending : t.book.send}
                 </button>
               </div>
-              <p className="muted small">
-                Nessun pagamento online: riceverai un'email di riepilogo e ti contatteremo per la conferma e le modalità
-                di pagamento.
-              </p>
+              <p className="muted small">{t.book.noPayment}</p>
             </form>
           )}
         </div>
 
         <aside className="book__aside">
           <div className="card sticky">
-            <h2 className="card__title">Il tuo soggiorno</h2>
-            {!checkIn && <p className="muted">Seleziona le date per vedere il prezzo.</p>}
+            <h2 className="card__title">{t.book.yourStay}</h2>
+            {!checkIn && <p className="muted">{t.book.selectDates}</p>}
             {checkIn && !checkOut && (
               <p className="muted">
-                Arrivo {mediumDate(checkIn)}. Ora scegli la partenza (minimo {property.minNights} notti, es.{' '}
-                {mediumDate(addDays(checkIn, property.minNights))}).
+                {t.book.pickCheckout(mediumDate(checkIn, loc), property.minNights, mediumDate(addDays(checkIn, property.minNights), loc))}
               </p>
             )}
-            {quoting && nights > 0 && <p className="muted">Calcolo del prezzo…</p>}
+            {quoting && nights > 0 && <p className="muted">{t.book.calculating}</p>}
             {quoteError && <div className="alert alert--warning">{quoteError}</div>}
             {quote && <PriceSummary quote={quote} />}
             {step === 1 && (
@@ -291,12 +287,12 @@ export function Book() {
                 disabled={!quote}
                 onClick={() => update({ step: 2 })}
               >
-                Continua
+                {t.book.continue}
               </button>
             )}
           </div>
           <p className="muted small center">
-            Hai già prenotato? <Link to="/prenotazione">Controlla la tua prenotazione</Link>
+            {t.book.alreadyBooked} <Link to={r.myBooking}>{t.book.checkBooking}</Link>
           </p>
         </aside>
       </div>
@@ -307,17 +303,17 @@ export function Book() {
           <span>
             {quote ? (
               <>
-                <strong>{euro(quote.total)}</strong>
-                <small> · {plural(quote.nights, 'notte', 'notti')}</small>
+                <strong>{euro(quote.total, loc)}</strong>
+                <small> · {t.units.nights(quote.nights)}</small>
               </>
             ) : quoteError ? (
               <small className="text-error">{quoteError}</small>
             ) : (
-              <small>{checkIn ? 'Scegli la partenza' : 'Scegli le date'}</small>
+              <small>{checkIn ? t.book.chooseDeparture : t.book.chooseDates}</small>
             )}
           </span>
           <button className="btn btn--primary" disabled={!quote} onClick={() => update({ step: 2 })}>
-            Continua
+            {t.book.continue}
           </button>
         </div>
       )}

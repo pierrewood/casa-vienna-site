@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Lightbox } from '../components/Lightbox';
-import { gallery, photoSrc, photoSrcSet } from '../lib/gallery';
+import { localizedGallery, photoSrc, photoSrcSet } from '../lib/gallery';
+import { useI18n } from '../lib/i18n';
 import { euroRounded } from '../lib/format';
 import { useProperty } from '../lib/PropertyContext';
 
@@ -9,6 +10,9 @@ export function Home() {
   const { property, error } = useProperty();
   const location = useLocation();
   const [viewer, setViewer] = useState<number | null>(null);
+  const { lang, t, r } = useI18n();
+  const gallery = localizedGallery(lang);
+  const money = (c: number) => euroRounded(c, t.locale);
 
   useEffect(() => {
     if (location.hash && property) {
@@ -17,7 +21,7 @@ export function Home() {
   }, [location.hash, property]);
 
   if (error) return <div className="container page"><div className="alert alert--error">{error}</div></div>;
-  if (!property) return <div className="page-loader" aria-label="Caricamento" />;
+  if (!property) return <div className="page-loader" aria-label={t.loading} />;
 
   const lowest = Math.min(property.baseNightlyPrice, ...property.seasons.map((s) => s.nightlyPrice));
 
@@ -36,11 +40,11 @@ export function Home() {
           <h1>{property.name}</h1>
           <p className="hero__tagline">{property.tagline}</p>
           <div className="hero__actions">
-            <Link to="/prenota" className="btn btn--primary btn--lg">
-              Verifica disponibilità
+            <Link to={r.book} className="btn btn--primary btn--lg">
+              {t.home.checkAvailability}
             </Link>
             <span className="hero__price">
-              da <strong>{euroRounded(lowest)}</strong> / notte
+              {t.home.from} <strong>{money(lowest)}</strong> / {t.home.perNight}
             </span>
           </div>
         </div>
@@ -49,30 +53,30 @@ export function Home() {
       <section className="container highlights">
         <div className="highlight">
           <span className="highlight__icon" aria-hidden>👥</span>
-          <strong>Fino a {property.maxGuests} ospiti</strong>
-          <span>{property.rooms.length} ambienti</span>
+          <strong>{t.home.upTo(property.maxGuests)}</strong>
+          <span>{t.home.rooms}</span>
         </div>
         <div className="highlight">
           <span className="highlight__icon" aria-hidden>🔑</span>
-          <strong>Check-in dalle {property.checkInFrom}</strong>
-          <span>Check-out entro le {property.checkOutBy}</span>
+          <strong>{t.home.checkInFrom(property.checkInFrom)}</strong>
+          <span>{t.home.checkOutBy(property.checkOutBy)}</span>
         </div>
         <div className="highlight">
           <span className="highlight__icon" aria-hidden>💶</span>
-          <strong>Nessuna commissione</strong>
-          <span>Prenoti direttamente con noi</span>
+          <strong>{t.home.noFees}</strong>
+          <span>{t.home.bookDirect}</span>
         </div>
       </section>
 
       <section className="container section two-col">
         <div>
-          <h2>Benvenuti a {property.name}</h2>
+          <h2>{t.home.welcome(property.name)}</h2>
           {property.description.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
         <div className="card">
-          <h3>Gli ambienti</h3>
+          <h3>{t.home.theRooms}</h3>
           <ul className="rooms">
             {property.rooms.map((r) => (
               <li key={r.name}>
@@ -87,24 +91,24 @@ export function Home() {
       <section className="section section--tint">
         <div className="container">
           <div className="section__head">
-            <h2>Galleria</h2>
+            <h2>{t.home.gallery}</h2>
             {gallery.length > 0 && (
               <button className="btn btn--ghost btn--sm" onClick={() => setViewer(0)}>
-                Vedi tutte le {gallery.length} foto
+                {t.home.seeAll(gallery.length)}
               </button>
             )}
           </div>
           <div className="gallery">
             {gallery.length
               ? gallery.slice(0, 6).map((p, i) => (
-                  <button key={p.name} className="gallery__item" onClick={() => setViewer(i)} aria-label={`Apri foto: ${p.alt}`}>
+                  <button key={p.name} className="gallery__item" onClick={() => setViewer(i)} aria-label={t.home.openPhoto(p.alt)}>
                     <img src={photoSrc(p, 800)} alt={p.alt} loading="lazy" width={800} height={534} />
                     {i === 5 && gallery.length > 6 && <span className="gallery__more">+{gallery.length - 6}</span>}
                   </button>
                 ))
               : Array.from({ length: 6 }, (_, i) => (
                   <div key={i} className="gallery__placeholder">
-                    Foto {i + 1}
+                    {t.home.photo(i + 1)}
                   </div>
                 ))}
           </div>
@@ -112,7 +116,7 @@ export function Home() {
       </section>
 
       <section id="servizi" className="container section">
-        <h2>Servizi</h2>
+        <h2>{t.home.amenities}</h2>
         <ul className="amenities">
           {property.amenities.map((a) => (
             <li key={a}>{a}</li>
@@ -122,7 +126,7 @@ export function Home() {
 
       <section className="container section two-col">
         <div className="card">
-          <h3>Regole della casa</h3>
+          <h3>{t.home.houseRules}</h3>
           <ul className="bullets">
             {property.houseRules.map((r) => (
               <li key={r}>{r}</li>
@@ -130,24 +134,19 @@ export function Home() {
           </ul>
         </div>
         <div className="card">
-          <h3>Prezzi e condizioni</h3>
+          <h3>{t.home.prices}</h3>
           <ul className="bullets">
-            <li>
-              Prezzo per notte da {euroRounded(lowest)} (variabile in base alla stagione), per {property.includedGuests}{' '}
-              ospiti
-            </li>
-            {property.extraGuestFee > 0 && (
-              <li>Ospite aggiuntivo: {euroRounded(property.extraGuestFee)} a notte</li>
-            )}
-            <li>Pulizia finale: {euroRounded(property.cleaningFee)}</li>
-            <li>Soggiorno minimo: {property.minNights} notti</li>
+            <li>{t.home.priceFrom(money(lowest), property.includedGuests)}</li>
+            {property.extraGuestFee > 0 && <li>{t.home.extraGuest(money(property.extraGuestFee))}</li>}
+            <li>{t.home.cleaning(money(property.cleaningFee))}</li>
+            <li>{t.home.minStay(property.minNights)}</li>
             <li>{property.cancellationPolicy}</li>
           </ul>
         </div>
       </section>
 
       <section id="posizione" className="container section">
-        <h2>Nel cuore del Salento</h2>
+        <h2>{t.home.location}</h2>
         <ul className="distances">
           {property.distances.map((d) => (
             <li key={d.place}>
@@ -162,16 +161,16 @@ export function Home() {
             <p>{property.city}</p>
           </div>
           <a className="btn btn--ghost" href={property.mapsUrl} target="_blank" rel="noreferrer">
-            Apri in Google Maps
+            {t.home.openMaps}
           </a>
         </div>
       </section>
 
       <section className="container section cta">
-        <h2>Pronto a partire?</h2>
-        <p>Scegli le date, ricevi subito il preventivo e conferma in pochi passaggi.</p>
-        <Link to="/prenota" className="btn btn--primary btn--lg">
-          Prenota il tuo soggiorno
+        <h2>{t.home.ctaTitle}</h2>
+        <p>{t.home.ctaText}</p>
+        <Link to={r.book} className="btn btn--primary btn--lg">
+          {t.home.ctaButton}
         </Link>
       </section>
 
@@ -182,10 +181,10 @@ export function Home() {
       {/* Barra fissa per dispositivi mobili */}
       <div className="mobile-bar">
         <span>
-          da <strong>{euroRounded(lowest)}</strong> / notte
+          {t.home.from} <strong>{money(lowest)}</strong> / {t.home.perNight}
         </span>
-        <Link to="/prenota" className="btn btn--primary">
-          Prenota
+        <Link to={r.book} className="btn btn--primary">
+          {t.home.book}
         </Link>
       </div>
     </>

@@ -1,3 +1,5 @@
+import { useI18n } from '../lib/i18n';
+
 interface Props {
   label: string;
   hint?: string;
@@ -8,6 +10,7 @@ interface Props {
 }
 
 export function Stepper({ label, hint, value, min, max, onChange }: Props) {
+  const { t } = useI18n();
   return (
     <div className="stepper">
       <div>
@@ -20,7 +23,7 @@ export function Stepper({ label, hint, value, min, max, onChange }: Props) {
           className="icon-btn icon-btn--round"
           onClick={() => onChange(value - 1)}
           disabled={value <= min}
-          aria-label={`Diminuisci ${label}`}
+          aria-label={t.stepper.decrease(label)}
         >
           −
         </button>
@@ -30,7 +33,7 @@ export function Stepper({ label, hint, value, min, max, onChange }: Props) {
           className="icon-btn icon-btn--round"
           onClick={() => onChange(value + 1)}
           disabled={value >= max}
-          aria-label={`Aumenta ${label}`}
+          aria-label={t.stepper.increase(label)}
         >
           +
         </button>
